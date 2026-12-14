@@ -1,58 +1,46 @@
-# CISA | Clinical Information Structuring Assistant
+# CISA | Implementation screenshots
 
-**Clinical information. Structured data. Continuous learning.**
+Original n8n screenshots captured 14 December 2026. Images document visible workflow configuration and execution state, not formal validation. Purple pinned inputs are visible in several captures.
 
-Independent project by Made Ayu Dwi Pradnyawati, MD, MScIH | MVP v0.5.1 | December 2026
+## v0.1 | Clinical information extraction
 
-CISA originated from my desire to support my continuous learning as a physician through a more structured approach to clinical information and scientific literature. It has evolved into an exploration of AI-assisted clinical data structuring, evidence retrieval and controlled document generation, with attention to information fidelity, uncertainty and human oversight.
+![v0.1 | Clinical information extraction](v0.1_clinical_extraction.png)
 
-## Demonstration
+The displayed path reaches the physician-review queue. Pinned input is visible. This does not establish a fresh live execution.
 
-[Open the generated clinical learning document (PDF)](CISA_D001_09_Clinical_Learning_Document_v0.5.1.pdf)
+## v0.2 | Clinical information structuring
 
-The four-page document uses synthetic case CISA-D001-09. It separates learner-facing information from AI-inferred concepts, search hypotheses and reviewer metadata. Structural validation passed; clinical review and guideline verification remain pending.
+![v0.2 | Clinical information structuring](v0.2_clinical_structuring.png)
 
-## Architecture
+The screenshot shows a red rejection node and an unexecuted physician-review queue. The reason for rejection is not established by the screenshot.
 
-```mermaid
-flowchart TD
-  A[Synthetic clinical narrative] --> B[LLM-assisted extraction]
-  B --> C{Structural validation}
-  C -->|Pass| D[Structured case storage]
-  C -->|Fail| X[Validation failure path]
-  D --> E[PubMed literature retrieval]
-  E --> F[Physician reference selection]
-  F --> G[Stored reference records]
-  D --> H[Deterministic HTML rendering]
-  G --> H
-  H --> I[Clinical learning PDF]
-  I --> J[Clinical review pending]
-```
+## v0.3 | Clinical case repository
 
-This is a conceptual component-level diagram, not an exact n8n export.
+![v0.3 | Clinical case repository](v0.3_case_repository.png)
 
-## Explore the project
+The storage and physician-review nodes are visible but not executed in this displayed run. The rejection node is red. This image documents the design, not successful storage.
 
-- [Original submitted synthetic case](examples/CISA_D001_09_input.md)
-- [Structured extraction example (selected fields)](examples/CISA_D001_09_output_excerpt.json)
-- [Evidence selection record](examples/CISA_D001_09_evidence.md)
-- [Preliminary evaluation](validation/test_results.md)
-- [Known limitations](validation/known_limitations.md)
-- [System requirements](documentation/system_requirements.md)
-- [Architecture and implementation](documentation/architecture.md)
-- [Demonstration inspection guide](documentation/reproduction_guide.md)
-- [Development history](CHANGELOG.md)
+## v0.4 | Clinical evidence retrieval
 
-## Technology
+![v0.4 | Clinical evidence retrieval](v0.4_evidence_retrieval.png)
 
-n8n, LLM-assisted extraction, JSON, structural validation, n8n Data Tables, NCBI E-utilities and deterministic HTML-to-PDF rendering. The document generation stage uses stored data without additional AI calls.
+The displayed workflow includes request checking, search concept selection, PubMed search and reference storage. Green checks are visible, with pinned input. The image does not independently establish a fresh live API call.
 
-## Scope
+## v0.4.2 | Physician evidence review
 
-Experimental educational prototype using synthetic cases. Not intended for patient care, diagnosis or autonomous clinical decision-making. Structural validity is not clinical validity. Full workflow reproducibility and formal clinical validation remain pending.
+![v0.4.2 | Physician evidence review](v0.4.2_physician_evidence_review.png)
 
-## Author
+The displayed path checks the review and source, then records the decision and promotes the reference. Pinned input is visible. Reference selection is not clinical case approval.
 
-Made Ayu Dwi Pradnyawati, MD, MScIH
+## v0.5 | Clinical learning document generator
 
-[LinkedIn](https://www.linkedin.com/in/ayudwipradnya/)
+![v0.5 | Clinical learning document generator](v0.5_document_generator.png)
+
+The displayed true branch reaches HTML and PDF production. The block-document-generation branch is visible but not executed. This is v0.5, not v0.5.1.
+
+## v0.5.1 | Document generation execution details
+
+![v0.5.1 | Document generation execution details](v0.5.1_document_execution.png)
+
+The execution panel reports success in 8.446 s, document_valid=true, one reference (PMID 42033803), and pending physician review. The visible content checks concern stored values, not independent clinical validity. Browser address and account sidebar were cropped for public sharing.
+
