@@ -30,6 +30,7 @@ The four-page document demonstrates the transformation of a synthetic clinical n
 
 ## System Architecture
 
+
 ```mermaid
 flowchart TD
     A[Synthetic clinical narrative] --> B[LLM-assisted extraction]
@@ -46,6 +47,20 @@ flowchart TD
 ```
 
 Conceptual component-level architecture through MVP v0.5.1.
+## n8n Implementation Evidence
+
+[View versioned n8n workflow screenshots and execution notes](CISA_portfolio/assets/README.md)
+
+The gallery documents the development of CISA from
+clinical information extraction to evidence retrieval,
+physician review and deterministic document generation.
+
+It includes workflow designs, visible rejection paths
+and a v0.5.1 document generation execution.
+
+These records demonstrate prototype implementation,
+not formal clinical validation or full end-to-end
+reproducibility.
 
 ## Technical Documentation
 
