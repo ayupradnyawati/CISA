@@ -1,0 +1,394 @@
+{
+  "name": "CISA v0.5.1 | Clinical Learning Document Refinement",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "48f248ab-277c-4fa7-aa79-7822d26c6567",
+      "name": "Start Document Generation",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "dataset_case_id",
+              "value": "CISA-D001-09",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "case_id",
+              "value": "CISA-20261213-223131-9",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "workflow_name",
+              "value": "CISA v0.5.1 | Clinical Learning Document Refinement",
+              "type": "string"
+            },
+            {
+              "id": "s4",
+              "name": "workflow_version",
+              "value": "v0.5.1",
+              "type": "string"
+            },
+            {
+              "id": "s5",
+              "name": "document_title",
+              "value": "CISA Clinical Learning Document - CISA-D001-09 (Draft pending clinical review)",
+              "type": "string"
+            },
+            {
+              "id": "s6",
+              "name": "pdf_file_name",
+              "value": "CISA_D001_09_Clinical_Learning_Document_v0.5.1.pdf",
+              "type": "string"
+            },
+            {
+              "id": "s7",
+              "name": "html_file_name",
+              "value": "CISA_D001_09_Clinical_Learning_Document_v0.5.1.html",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c70f4bb9-593c-4f79-901c-db259f98cf40",
+      "name": "Document Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        272,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_CASE_TABLE_ID",
+          "cachedResultName": "CISA_Clinical_Cases"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "case_id",
+              "keyValue": "={{ $json.case_id }}"
+            }
+          ]
+        },
+        "limit": 5
+      },
+      "id": "f9b2362d-cee3-436f-9d5d-06384ef3a18d",
+      "name": "Get Clinical Case",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        496,
+        224
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_EVIDENCE_TABLE_ID",
+          "cachedResultName": "CISA_Evidence_References"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "case_id",
+              "keyValue": "={{ $('Document Settings').first().json.case_id }}"
+            },
+            {
+              "keyName": "review_status",
+              "keyValue": "physician_selected"
+            },
+            {
+              "keyName": "selection_decision",
+              "keyValue": "include"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "99f85dfe-8124-40b8-8e45-0b76c7552351",
+      "name": "Get Selected References",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        224
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// CISA v0.5.1 | Validate stored case + build the refined deterministic HTML document (no AI calls, no network)\nconst settings = $('Document Settings').first().json;\nconst caseRows = $('Get Clinical Case').all().map(i => i.json).filter(r => r && r.case_id);\nconst refRows = $('Get Selected References').all().map(i => i.json).filter(r => r && r.reference_id);\n\nconst errors = [];\nconst NOT_DOC = 'Not documented in source case';\n\nfunction esc(v) {\n  if (v === null || v === undefined) return '';\n  return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\n}\nfunction safeUrl(u) { const s = String(u || ''); return /^https:[/][/]/i.test(s) ? esc(s) : ''; }\nfunction link(u, label) { const h = safeUrl(u); return h ? '<a href=\"' + h + '\">' + esc(label || u) + '</a>' : esc(label || NOT_DOC); }\nfunction parseJson(text, fallback, label) {\n  if (text === null || text === undefined || text === '') return fallback;\n  if (typeof text === 'object') return text;\n  try { return JSON.parse(text); } catch (e) { errors.push(label + ' is not valid JSON'); return fallback; }\n}\nfunction arr(v) { return Array.isArray(v) ? v.filter(x => x !== null && x !== undefined && String(x).trim() !== '') : []; }\nfunction txt(v) { return (v === null || v === undefined || String(v).trim() === '') ? '' : String(v).trim(); }\nfunction nd(t) { return '<span class=\"nd\">' + esc(t || NOT_DOC) + '</span>'; }\nfunction val(v, emptyText) { const t = txt(v); return t ? esc(t) : nd(emptyText); }\nfunction list(items, emptyText, cls) {\n  const a = arr(items);\n  if (!a.length) return '<p class=\"nd\">' + esc(emptyText || NOT_DOC) + '</p>';\n  return '<ul' + (cls ? ' class=\"' + cls + '\"' : '') + '>' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';\n}\nfunction kv(rows, cls) {\n  return '<table class=\"kv ' + (cls || '') + '\"><tbody>' + rows.map(r => '<tr><th scope=\"row\">' + esc(r[0]) + '</th><td>' + r[1] + '</td></tr>').join('') + '</tbody></table>';\n}\n// Two-column measurement row. The label is split off for layout only; the documented value text is kept verbatim.\n//   \"BP 132/78 mmHg\" -> BP | 132/78 mmHg\n//   \"Single-breath count is nine\" -> Single-breath count | nine\nfunction splitMeasurement(raw) {\n  const s = String(raw).trim();\n  let m = s.match(/^(.+?)\\s+is\\s+(.+)$/i);\n  if (m && /^[A-Za-z][A-Za-z0-9 \\-\\/]*$/.test(m[1])) return [m[1], m[2]];\n  m = s.match(/^([A-Za-z][A-Za-z0-9\\-\\/ ]*?)\\s+(\\d.*)$/);\n  if (m) return [m[1], m[2]];\n  return null;\n}\nfunction measurementTable(items, emptyText, head) {\n  const a = arr(items);\n  if (!a.length) return '<p class=\"nd\">' + esc(emptyText) + '</p>';\n  return '<table class=\"data meas\"><thead><tr><th>' + esc(head) + '</th><th>Documented value</th></tr></thead><tbody>' +\n    a.map(raw => { const p = splitMeasurement(raw); return p ? '<tr><th scope=\"row\">' + esc(p[0]) + '</th><td>' + esc(p[1]) + '</td></tr>' : '<tr><td colspan=\"2\">' + esc(raw) + '</td></tr>'; }).join('') +\n    '</tbody></table>';\n}\nfunction human(v, emptyText) { const t = txt(v); return t ? esc(t.replace(/_/g, ' ')) : nd(emptyText || 'Not recorded'); }\nfunction badge(text, tone) { return '<span class=\"badge ' + (tone || '') + '\">' + esc(text) + '</span>'; }\n// Section with its heading kept together with the first content block; the rest flows freely.\nfunction sec(num, title, first, rest) {\n  return '<section class=\"sec\"><div class=\"keep\"><h2><span class=\"num\">' + num + '</span>' + esc(title) + '</h2>' + first + '</div>' + (rest || '') + '</section>';\n}\nfunction sub(title, body) { return '<div class=\"keep\"><h3>' + esc(title) + '</h3>' + body + '</div>'; }\n\n// ---------- Load and validate ----------\nif (caseRows.length === 0) errors.push('No row in CISA_Clinical_Cases for case_id ' + settings.case_id);\nif (caseRows.length > 1) errors.push('More than one row in CISA_Clinical_Cases for case_id ' + settings.case_id);\nconst row = caseRows[0] || {};\nif (row.case_id && row.dataset_case_id !== settings.dataset_case_id) errors.push('dataset_case_id mismatch: expected ' + settings.dataset_case_id + ', found ' + row.dataset_case_id);\nif (row.case_id && row.validation_status !== 'passed') errors.push('Stored structural validation_status is \"' + row.validation_status + '\", not \"passed\"');\nconst snapshotText = row.structured_case_json || '';\nif (row.case_id && !snapshotText) errors.push('structured_case_json is empty');\nconst snap = parseJson(snapshotText, {}, 'structured_case_json');\nconst ex = snap.extracted_clinical_information || {};\nif (row.case_id && snap.synthetic_case !== true) errors.push('Case is not flagged synthetic_case = true; only synthetic educational cases may be rendered');\nif (row.case_id && snap.case_id && snap.case_id !== row.case_id) errors.push('structured_case_json case_id does not match the table row');\nif (row.case_id && Array.isArray(snap.validation_errors) && snap.validation_errors.length) errors.push('Snapshot contains validation errors: ' + snap.validation_errors.join('; '));\n['chief_complaint', 'clinical_history', 'symptom_timeline', 'vital_signs', 'physical_examination'].forEach(k => {\n  if (row.case_id && (ex[k] === undefined || (Array.isArray(ex[k]) ? ex[k].length === 0 : !txt(ex[k])))) errors.push('Required learner section missing in extraction: ' + k);\n});\nrefRows.forEach(r => {\n  if (r.case_id !== settings.case_id) errors.push('Reference ' + r.reference_id + ' belongs to another case');\n  if (r.review_status !== 'physician_selected' || r.selection_decision !== 'include') errors.push('Reference ' + r.reference_id + ' is not a physician-selected include');\n});\n\nconst flags = parseJson(row.clinical_review_flags_json, arr(snap.clinical_review_flags), 'clinical_review_flags_json');\nconst secondary = parseJson(row.secondary_specialties_json, [], 'secondary_specialties_json');\nconst topics = parseJson(row.ai_learning_topics_json, arr(snap.ai_inferred_learning_topics), 'ai_learning_topics_json');\nconst generatedAt = new Date().toISOString();\n\n// ---------- Part A: learner-facing case ----------\nconst title = txt(ex.case_title) || txt(snap.ai_generated_descriptive_title) || txt(row.original_case_title);\nconst ageText = (ex.patient_age !== null && ex.patient_age !== undefined) ? (ex.patient_age + ' ' + (ex.age_unit || '')).trim() : '';\nconst weightText = (ex.patient_weight_kg !== null && ex.patient_weight_kg !== undefined) ? ex.patient_weight_kg + ' kg' : '';\nconst medChanges = arr(ex.medication_changes);\n\nconst timeline = arr(ex.symptom_timeline).length\n  ? '<ol class=\"timeline\">' + arr(ex.symptom_timeline).map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' : '<p class=\"nd\">' + NOT_DOC + '</p>';\n\n// Learner notes: added only when the estimated Part A length leaves clear room on its last A4 page.\n// Deterministic height estimate in mm (9.8pt text, 180 mm text width, 265 mm usable page height) with a 30 mm safety margin,\n// so the notes block can never be pushed onto an otherwise empty page by an optimistic estimate.\nconst LINE = 5.2, SEC = 9.5, ROW = 6.6, PAGE_MM = 265, NOTES_MM = 46, SAFETY_MM = 30;\nfunction lines(t, cpl) { const s = txt(t); return s ? Math.max(1, Math.ceil(s.length / cpl)) : 1; }\nfunction listLines(items, cpl) { return arr(items).reduce((n, x) => n + lines(x, cpl), 0) || 1; }\nfunction kvMm(values) { return values.reduce((n, v) => n + Math.max(ROW, lines(v, 72) * LINE + 1.4), 0); }\nconst partAmm =\n  56 +\n  SEC + 7 +\n  SEC + 5 * ROW +\n  SEC + lines(ex.chief_complaint, 104) * LINE +\n  SEC + lines(ex.clinical_history, 104) * LINE +\n  SEC + listLines(ex.symptom_timeline, 98) * LINE + 2 +\n  SEC + kvMm([ex.medical_history, ex.family_history, ex.social_history, ex.allergies]) +\n  SEC + kvMm([ex.medications, medChanges.join(' ')]) +\n  SEC + Math.ceil(listLines(ex.pertinent_negatives, 45) / 2) * LINE + 2 +\n  SEC + (Math.max(arr(ex.vital_signs).length, arr(ex.bedside_measurements).length) + 1) * ROW + 2 +\n  SEC + Math.ceil(listLines(ex.physical_examination, 45) / 2) * LINE + 2 +\n  SEC + kvMm([arr(ex.investigations).join(' ') || 'x', arr(ex.historical_investigations).join(' ') || 'x']);\nconst usedOnLastPage = partAmm % PAGE_MM;\nconst includeLearnerNotes = (PAGE_MM - usedOnLastPage) >= NOTES_MM + SAFETY_MM;\nconst partALines = Math.round(partAmm);\n\nconst partA =\n  '<section class=\"part\" id=\"part-a\">' +\n  '<div class=\"part-head\"><span class=\"part-label\">Part A</span><span class=\"part-title\">Clinical learning case</span></div>' +\n  '<p class=\"part-intro\">Learner-facing presentation. Clinical values and units are reproduced as documented in the source case.</p>' +\n  sec(1, 'Case title', '<p class=\"case-title\">' + val(title) + '</p>') +\n  sec(2, 'Patient demographics', kv([['Age', val(ageText)], ['Sex', val(ex.patient_sex)], ['Weight', val(weightText)],\n    ['Clinical setting', val(ex.clinical_setting)], ['Geographic context', val(ex.geographic_context)]], 'two')) +\n  sec(3, 'Chief complaint', '<p>' + val(ex.chief_complaint) + '</p>') +\n  sec(4, 'Clinical history', '<p>' + val(ex.clinical_history) + '</p>') +\n  sec(5, 'Symptom timeline', timeline) +\n  sec(6, 'Medical, family and social history', kv([['Medical history', val(ex.medical_history)], ['Family history', val(ex.family_history)],\n    ['Social history', val(ex.social_history)], ['Allergies', val(ex.allergies)]])) +\n  sec(7, 'Medication exposure and changes', kv([['Regular medication', val(ex.medications)],\n    ['Recent changes', medChanges.length ? medChanges.map(esc).join('<br>') : nd()]])) +\n  sec(8, 'Relevant negative findings', list(ex.pertinent_negatives, 'No pertinent negatives documented in source case', 'cols2')) +\n  sec(9, 'Vital signs and bedside measurements',\n    '<div class=\"grid2\"><div>' + measurementTable(ex.vital_signs, 'No vital signs documented in source case', 'Vital sign') + '</div>' +\n    '<div>' + measurementTable(ex.bedside_measurements, 'No bedside measurements documented in source case', 'Bedside measurement') + '</div></div>') +\n  sec(10, 'Physical examination', list(ex.physical_examination, 'No examination findings documented in source case', 'cols2')) +\n  sec(11, 'Documented investigations', kv([\n    ['Investigations', arr(ex.investigations).length ? arr(ex.investigations).map(esc).join('<br>') : nd('No investigations documented in source case')],\n    ['Historical investigations', arr(ex.historical_investigations).length ? arr(ex.historical_investigations).map(esc).join('<br>') : nd('No historical investigations documented in source case')]])) +\n  (includeLearnerNotes ? '<section class=\"sec notes keep\"><h2><span class=\"num\">12</span>Learner notes</h2><div class=\"lines\"></div></section>' : '') +\n  '</section>';\n\n// Leakage guard: Part A must not reveal specialty labels, learning topics, search hypotheses or references.\nconst partAText = partA.toLowerCase();\n[row.primary_specialty].concat(arr(secondary), arr(topics), refRows.map(r => r.search_concept), refRows.map(r => r.pmid), refRows.map(r => r.title))\n  .map(txt).filter(Boolean).forEach(term => { if (partAText.indexOf(esc(term).toLowerCase()) !== -1) errors.push('Part A leaks companion content: \"' + term + '\"'); });\n\n// ---------- Part B: educator-facing companion (continuous numbering 1-7) ----------\nconst concepts = []; const seen = {};\nrefRows.forEach(r => { const k = txt(r.search_concept); if (k && !seen[k]) { seen[k] = true; concepts.push(r); } });\n\nfunction currencyLabel(r) {\n  const s = txt(r.guideline_currency_status);\n  return (!s || s === 'not_verified') ? 'Guideline currency not verified' : 'Guideline currency: ' + s.replace(/_/g, ' ');\n}\nconst refCards = refRows.length ? refRows.map((r, idx) => {\n  const pubTypes = arr(parseJson(r.publication_types_json, [], 'publication_types_json for ' + r.reference_id));\n  return '<div class=\"ref\">' +\n    '<div class=\"keep\"><div class=\"ref-head\"><span class=\"ref-n\">[' + (idx + 1) + ']</span> ' + badge('Physician selected reference', 'teal') + ' ' +\n    (r.is_guideline_publication_type === true ? badge('PubMed type: Practice Guideline', '') + ' ' : '') + badge(currencyLabel(r), 'warn') + '</div>' +\n    '<p class=\"ref-title\">' + esc(r.title) + '</p><p class=\"ref-cite\">' + esc(r.citation_text) + '</p></div>' +\n    kv([\n      ['Authors', val(r.authors, 'Not recorded')], ['Journal', val(r.journal, 'Not recorded')], ['Publication date', val(r.publication_date, 'Not recorded')],\n      ['PMID', val(r.pmid, 'Not recorded')], ['PubMed record', link(r.pubmed_url || r.reference_url, r.pubmed_url || r.reference_url)],\n      ['DOI', r.doi ? link('https://doi.org/' + r.doi, r.doi) : nd('Not recorded')],\n      ['Publication types (PubMed)', pubTypes.length ? pubTypes.map(esc).join(', ') : nd('Not recorded')]\n    ], 'compact') +\n    '<div class=\"keep\"><h4>Reference selection rationale</h4>' +\n    kv([\n      ['Selection decision', human(r.selection_decision)], ['Relevance', human(r.relevance_assessment)], ['Applicability', human(r.applicability_assessment)],\n      ['Reviewer rationale', val(r.review_rationale, 'Not recorded')],\n      ['Reviewer / review time', val(r.reviewer_identifier, 'Not recorded') + ' &middot; ' + val(r.review_timestamp, 'Not recorded')]\n    ], 'compact') + '</div></div>';\n}).join('') : '<p class=\"nd\">No physician-selected references are stored for this case.</p>';\n\nconst currencyTable = refRows.length ? '<table class=\"data\"><thead><tr><th>Reference</th><th>Guideline currency</th><th>Official source verification</th><th>Official source</th><th>Verification date</th></tr></thead><tbody>' +\n  refRows.map((r, idx) => '<tr><td>[' + (idx + 1) + '] PMID ' + esc(r.pmid) + '</td><td>' + human(r.guideline_currency_status) + '</td><td>' + human(r.official_source_verification_status) +\n    '</td><td>' + (r.official_source_url ? link(r.official_source_url, 'Official source') : nd('None recorded')) + '</td><td>' + (txt(r.verification_date) ? esc(r.verification_date) : nd('Not verified')) + '</td></tr>').join('') +\n  '</tbody></table>' : '';\nconst disclaimers = [];\nrefRows.forEach(r => { const d = txt(r.evidence_disclaimer); if (d && disclaimers.indexOf(d) === -1) disclaimers.push(d); });\n\nconst provRefs = refRows.map((r, idx) => '<tr><td>[' + (idx + 1) + ']</td><td>' +\n  'Reference ID ' + esc(r.reference_id) + '; source ' + val(r.source_database, 'Not recorded') + '; query <code>' + esc(r.search_query) + '</code>' +\n  '; retrieval run ' + val(r.retrieval_run_id, 'Not recorded') + ' at ' + val(r.retrieval_timestamp, 'Not recorded') +\n  '; rank ' + val(r.result_rank, 'n/a') + ' of ' + val(r.esearch_total_count, 'n/a') + '; review ID ' + val(r.review_id, 'Not recorded') +\n  '; promoted ' + val(r.promoted_at, 'Not recorded') + '</td></tr>').join('');\n\nconst partB =\n  '<section class=\"part page-break\" id=\"part-b\">' +\n  '<div class=\"part-head\"><span class=\"part-label\">Part B</span><span class=\"part-title\">Clinical learning companion</span></div>' +\n  '<p class=\"part-intro\">Educator-facing companion. Contains AI-inferred and reviewer-recorded metadata. It contains no treatment recommendations or guideline summaries.</p>' +\n  sec(1, 'AI-inferred clinical concepts and specialties',\n    '<div class=\"callout\">These items were inferred by an AI model during extraction. They are not physician-verified.</div>',\n    kv([['Primary specialty (AI-inferred)', val(row.primary_specialty, 'Not recorded')],\n      ['Secondary specialties (AI-inferred)', arr(secondary).length ? arr(secondary).map(esc).join(', ') : nd('None')],\n      ['Learning topics (AI-inferred)', arr(topics).length ? '<ul>' + arr(topics).map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>' : nd('None')]])) +\n  sec(2, 'Unconfirmed clinical search hypotheses',\n    '<div class=\"callout warn\">Search hypotheses were used only to retrieve literature. They are not confirmed or documented diagnoses.</div>',\n    concepts.length ? '<table class=\"data\"><thead><tr><th>Search concept</th><th>Source</th><th>Certainty</th><th>Basis</th></tr></thead><tbody>' +\n      concepts.map(c => '<tr><td>' + esc(c.search_concept) + '</td><td>' + human(c.concept_source) + '</td><td>' + human(c.certainty_label) + '</td><td>' + esc(c.concept_basis) + '</td></tr>').join('') +\n      '</tbody></table>' : '<p class=\"nd\">No search hypotheses recorded.</p>') +\n  sec(3, 'Selected educational references',\n    '<p class=\"small\">Each card shows the reference, its publication details (PMID, links) and the reviewer\\'s selection rationale.</p>', refCards) +\n  sec(4, 'Guideline currency and verification status',\n    '<div class=\"callout warn\"><strong>Physician selected is not the same as verified.</strong> A PubMed \"Practice Guideline\" publication type describes how the article is classified. It does not confirm that the guideline is current or official. Verification status is shown below exactly as recorded.</div>',\n    currencyTable + (disclaimers.length ? disclaimers.map(d => '<p class=\"small\">' + esc(d) + '</p>').join('') : '')) +\n  sec(5, 'Missing clinical information', list(ex.missing_information, 'No missing information recorded'),\n    arr(ex.conflicting_information).length ? sub('Conflicting information', list(ex.conflicting_information)) : '<p class=\"small\">No conflicting information recorded.</p>') +\n  sec(6, 'Clinical review status',\n    kv([['Clinical case review', badge(human(row.review_status).replace(/<[^>]+>/g, ''), 'warn')], ['Structural validation', badge(human(row.validation_status).replace(/<[^>]+>/g, ''), 'teal')],\n      ['Evidence retrieval', human(row.evidence_retrieval_status)], ['Guideline verification date', txt(row.guideline_verification_date) ? esc(row.guideline_verification_date) : nd('Not verified')],\n      ['Document status', badge('Draft pending clinical review', 'warn')]]),\n    sub('Clinical review flags', list(flags, 'No review flags recorded')) +\n    '<p class=\"small\">Structural validation confirms the data structure only. It is not clinical validation. This document does not approve the clinical case.</p>') +\n  sec(7, 'Data provenance and technical details',\n    kv([\n      ['Case', esc(row.case_id) + ' &middot; dataset ' + esc(row.dataset_case_id) + ' &middot; synthetic educational case: ' + (snap.synthetic_case === true ? 'yes' : 'no')],\n      ['Source', val(row.source_type, 'Not recorded') + ' &middot; case date ' + val(row.source_case_date, 'Not recorded') + ' &middot; submitted ' + val(row.submission_timestamp, 'Not recorded')],\n      ['Extraction schema', 'Version ' + val(row.schema_version, 'Not recorded') + ' &middot; CISA_Clinical_Cases structured_case_json snapshot, read only (' + snapshotText.length + ' characters)'],\n      ['References', 'CISA_Evidence_References, ' + refRows.length + ' physician-selected record(s), read only'],\n      ['Generation', esc(settings.workflow_name) + ' (' + esc(settings.workflow_version) + ') &middot; deterministic HTML template from stored data, no AI calls &middot; ' + esc(generatedAt) + ' UTC']\n    ], 'compact prov'),\n    refRows.length ? '<table class=\"kv compact prov\"><tbody>' + provRefs + '</tbody></table>' : '') +\n  '<p class=\"endnote\">CISA Clinical Learning Series &middot; Clinical AI Safety Lab. Synthetic educational material. Draft pending clinical review.</p>' +\n  '</section>';\n\n// ---------- Template ----------\nfunction page(mode) {\n  const modeCss = mode === 'browser'\n    ? '@page{size:A4;margin:14mm 15mm 18mm 15mm;} @media screen{body{background:#f3f6f5;} .doc{max-width:180mm;background:#fff;padding:14mm 15mm;margin:8mm auto;box-shadow:0 1px 6px rgba(0,0,0,.08);}}' +\n      '.run-foot{font-size:8pt;color:var(--accent);display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:4px;margin-top:10px;}'\n    : '@page{size:A4;}';\n  const browserFoot = mode === 'browser'\n    ? '<div class=\"run-foot\"><span>CISA &middot; ' + esc(row.dataset_case_id) + ' &middot; ' + esc(row.case_id) + '</span><span>Draft pending clinical review</span></div>' : '';\n  return '<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">' +\n    '<title>' + esc(settings.document_title) + '</title><style>' +\n    ':root{--accent:#537D75;--head:#254B46;--ink:#1f2a29;--muted:#5d6b69;--line:#d5e0dd;--tint:#eef4f2;}' +\n    '*{box-sizing:border-box;} html,body{background:#fff;color:var(--ink);margin:0;}' +\n    'body{font-family:\"Inter\",\"Segoe UI\",\"Helvetica Neue\",Helvetica,Arial,sans-serif;font-size:9.8pt;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact;orphans:3;widows:3;}' +\n    modeCss +\n    '.brand{border-bottom:3px solid var(--accent);padding-bottom:8px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:flex-end;}' +\n    '.brand .name{font-size:22pt;font-weight:800;letter-spacing:.06em;color:var(--head);line-height:1;}' +\n    '.brand .sub{font-size:9pt;color:var(--accent);margin-top:3px;}' +\n    '.brand .meta{text-align:right;font-size:8.5pt;color:var(--muted);line-height:1.45;}' +\n    '.titlerow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;}' +\n    '.doc-title{font-size:16pt;color:var(--head);margin:2px 0 4px;font-weight:700;}' +\n    '.idgrid{font-size:8.5pt;color:var(--muted);} .idgrid b{color:var(--head);font-weight:600;}' +\n    '.draft{border:1.5px solid #b5651d;color:#8a4a12;background:#fff7ef;padding:6px 10px;border-radius:4px;font-size:9pt;margin:8px 0 12px;}' +\n    '.part-head{display:flex;align-items:center;gap:10px;margin:4px 0 2px;}' +\n    '.part-label{display:inline-block;background:var(--accent);color:#fff;font-size:8.5pt;font-weight:700;letter-spacing:0;text-transform:uppercase;padding:3px 9px;border-radius:2px;}' +\n    '.part-title{font-size:15pt;font-weight:700;color:var(--head);}' +\n    '.part-intro{color:var(--muted);font-size:9pt;margin:2px 0 6px;}' +\n    'h2{font-size:11.5pt;color:var(--head);margin:12px 0 5px;padding-bottom:3px;border-bottom:1px solid var(--line);break-after:avoid;page-break-after:avoid;}' +\n    'h2 .num{display:inline-block;min-width:22px;color:var(--accent);}' +\n    'h3{font-size:10pt;color:var(--accent);margin:8px 0 4px;break-after:avoid;page-break-after:avoid;}' +\n    'h4{font-size:9pt;color:var(--head);margin:8px 0 3px;text-transform:uppercase;letter-spacing:.02em;break-after:avoid;}' +\n    '.keep{break-inside:avoid;page-break-inside:avoid;}' +\n    'p{margin:0 0 6px;} ul,ol{margin:0 0 6px;padding-left:18px;} li{margin:1px 0;break-inside:avoid;}' +\n    '.cols2{columns:2;column-gap:22px;} .cols2 li{break-inside:avoid;}' +\n    '.grid2{display:flex;gap:14px;align-items:flex-start;} .grid2>div{flex:1;min-width:0;}' +\n    '.case-title{font-size:12pt;font-weight:600;color:var(--ink);}' +\n    'table{width:100%;border-collapse:collapse;margin:3px 0 8px;font-size:9.2pt;} tr{break-inside:avoid;page-break-inside:avoid;}' +\n    'table.kv th{width:30%;text-align:left;vertical-align:top;color:var(--head);font-weight:600;background:var(--tint);padding:4px 9px;border-bottom:1px solid #fff;}' +\n    'table.kv td{padding:4px 9px;border-bottom:1px solid var(--line);vertical-align:top;}' +\n    'table.kv.compact th,table.kv.compact td{padding:3px 8px;font-size:8.8pt;}' +\n    'table.kv.prov th{width:18%;} table.kv.prov td{font-size:8.3pt;color:#3a4846;}' +\n    'table.data thead th{background:var(--head);color:#fff;text-align:left;padding:4px 9px;font-weight:600;}' +\n    'table.data td,table.data tbody th{padding:4px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;}' +\n    'table.data tbody th{font-weight:600;color:var(--head);width:48%;} table.data tbody tr:nth-child(even){background:#f8fbfa;}' +\n    '.timeline li{margin:2px 0;}' +\n    '.nd{color:var(--muted);font-style:italic;}' +\n    '.small{font-size:8.5pt;color:var(--muted);}' +\n    '.callout{border-left:4px solid var(--accent);background:var(--tint);padding:6px 10px;margin:4px 0 8px;font-size:9pt;}' +\n    '.callout.warn{border-left-color:#b5651d;background:#fff7ef;}' +\n    '.badge{display:inline-block;font-size:7.8pt;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--tint);color:var(--head);text-transform:uppercase;letter-spacing:.02em;}' +\n    '.badge.teal{background:var(--accent);color:#fff;} .badge.warn{background:#fbe7d3;color:#8a4a12;}' +\n    '.ref{border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin:6px 0 10px;}' +\n    '.ref-n{font-weight:700;color:var(--accent);} .ref-title{font-weight:700;color:var(--head);margin:5px 0 2px;} .ref-cite{font-size:8.8pt;color:var(--muted);}' +\n    'a{color:var(--accent);word-break:break-all;} code{font-size:8.2pt;background:var(--tint);padding:1px 4px;border-radius:2px;}' +\n    '.page-break{break-before:page;page-break-before:always;}' +\n    '.notes .lines{height:34mm;background:repeating-linear-gradient(to bottom,transparent 0,transparent 8.4mm,var(--line) 8.4mm,var(--line) 8.7mm);}' +\n    '.endnote{margin-top:12px;padding-top:6px;border-top:1px solid var(--line);font-size:8.3pt;color:var(--muted);}' +\n    '</style></head><body><div class=\"doc\">' +\n    '<header class=\"brand\"><div><div class=\"name\">CISA</div><div class=\"sub\">Clinical Information Structuring Assistant</div></div>' +\n    '<div class=\"meta\">Clinical Learning Series<br>Clinical AI Safety Lab</div></header>' +\n    '<div class=\"titlerow\"><div class=\"doc-title\">Clinical Learning Document</div>' +\n    '<div class=\"idgrid\"><b>Dataset case</b> ' + esc(row.dataset_case_id) + ' &nbsp; <b>Case ID</b> ' + esc(row.case_id) + ' &nbsp; <b>Generated</b> ' + esc(generatedAt.slice(0, 10)) + '</div></div>' +\n    '<div class=\"draft\"><strong>DRAFT - PENDING CLINICAL REVIEW.</strong> Synthetic educational case for teaching only. Not for clinical decision-making. ' +\n    'The clinical case has not been approved, and no selected reference has been verified as a current clinical guideline.</div>' +\n    partA + partB + browserFoot +\n    '</div></body></html>';\n}\n\n// ---------- Pre-render content check: every stored clinical and reference value must appear in the HTML ----------\nconst htmlPdf = page('pdf');\nconst contentMissing = [];\nfunction mustContain(label, v) { const t = txt(v); if (t && htmlPdf.indexOf(esc(t)) === -1) contentMissing.push(label + ': ' + t.slice(0, 60)); }\n['case_title', 'patient_sex', 'clinical_setting', 'geographic_context', 'chief_complaint', 'clinical_history', 'medical_history', 'family_history', 'social_history', 'medications', 'allergies']\n  .forEach(k => mustContain(k, ex[k]));\nif (ageText) mustContain('patient_age', ageText);\nif (weightText) mustContain('patient_weight_kg', weightText);\n['symptom_timeline', 'pertinent_negatives', 'medication_changes', 'physical_examination', 'investigations', 'historical_investigations', 'missing_information', 'conflicting_information']\n  .forEach(k => arr(ex[k]).forEach((x, i) => mustContain(k + '[' + i + ']', x)));\n['vital_signs', 'bedside_measurements'].forEach(k => arr(ex[k]).forEach((x, i) => {\n  const p = splitMeasurement(x); if (p) { mustContain(k + '[' + i + '] label', p[0]); mustContain(k + '[' + i + '] value', p[1]); } else mustContain(k + '[' + i + ']', x);\n}));\narr(flags).forEach((x, i) => mustContain('clinical_review_flags[' + i + ']', x));\narr(topics).forEach((x, i) => mustContain('learning_topics[' + i + ']', x));\nrefRows.forEach(r => {\n  ['pmid', 'title', 'authors', 'journal', 'publication_date', 'doi', 'citation_text', 'review_rationale', 'reviewer_identifier', 'review_timestamp', 'review_id',\n    'search_concept', 'concept_basis', 'search_query', 'source_database', 'pubmed_url', 'evidence_disclaimer']\n    .forEach(k => mustContain('reference ' + r.pmid + ' ' + k, r[k]));\n  arr(parseJson(r.publication_types_json, [], 'publication_types_json')).forEach(t => mustContain('reference ' + r.pmid + ' publication type', t));\n  mustContain('reference ' + r.pmid + ' guideline_currency_status', txt(r.guideline_currency_status).replace(/_/g, ' '));\n  mustContain('reference ' + r.pmid + ' official_source_verification_status', txt(r.official_source_verification_status).replace(/_/g, ' '));\n});\nmustContain('review_status', txt(row.review_status).replace(/_/g, ' '));\nmustContain('validation_status', txt(row.validation_status).replace(/_/g, ' '));\nmustContain('evidence_retrieval_status', txt(row.evidence_retrieval_status).replace(/_/g, ' '));\nif (row.case_id && contentMissing.length) errors.push('Revised HTML is missing stored content: ' + contentMissing.join('; '));\nif (row.case_id && /Not a verified guideline/i.test(htmlPdf)) errors.push('Old label \"Not a verified guideline\" still present');\n\nconst ok = errors.length === 0;\nconst footerHtml = '<div style=\"width:100%;font-family:Helvetica,Arial,sans-serif;font-size:7.5pt;color:#537D75;padding:0 15mm;display:flex;justify-content:space-between;\">' +\n  '<span>CISA &middot; ' + esc(settings.dataset_case_id) + ' &middot; ' + esc(settings.case_id) + ' &middot; Draft pending clinical review</span>' +\n  '<span>Page <span class=\"pageNumber\"></span> of <span class=\"totalPages\"></span></span></div>';\n\nreturn [{ json: {\n  document_valid: ok,\n  validation_errors: errors,\n  validation_summary: ok ? 'Structural and content checks passed' : errors.map((e, i) => (i + 1) + '. ' + e).join(' | '),\n  content_check: { checked: 'all stored clinical, review and reference values', missing: contentMissing },\n  learner_notes_included: includeLearnerNotes,\n  estimated_part_a_mm: partALines, estimated_free_mm_on_last_part_a_page: Math.round(PAGE_MM - usedOnLastPage),\n  case_id: settings.case_id,\n  dataset_case_id: settings.dataset_case_id,\n  references_included: refRows.length,\n  pmids: refRows.map(r => r.pmid),\n  clinical_review_status: row.review_status || null,\n  document_status: 'draft_pending_clinical_review',\n  generation_method: 'deterministic_html_template',\n  template_version: 'v0.5.1',\n  generated_at: generatedAt,\n  pdf_file_name: settings.pdf_file_name,\n  html_file_name: settings.html_file_name,\n  html_browser: ok ? page('browser') : '',\n  html_pdf: ok ? htmlPdf : '',\n  pdf_footer_html: footerHtml\n} }];\n"
+      },
+      "id": "d6f194a7-ba6b-4b41-acae-662056ab72dd",
+      "name": "Validate and Build Document",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.document_valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cadfcf88-025b-4569-ba2f-53c97c84894e",
+      "name": "Structure Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        752,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "html_browser",
+        "binaryPropertyName": "html",
+        "options": {
+          "encoding": "utf8",
+          "fileName": "={{ $json.html_file_name }}"
+        }
+      },
+      "id": "fb4f9adf-ba25-4dba-bb2d-a2d794995ef8",
+      "name": "Save Print-Ready HTML",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        1024,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "URL/HTML to PDF",
+        "convertType": "htmlToPDF",
+        "html": "={{ $('Validate and Build Document').first().json.html_pdf }}",
+        "advancedOptions": {
+          "name": "={{ $('Validate and Build Document').first().json.pdf_file_name }}",
+          "footer": "={{ $('Validate and Build Document').first().json.pdf_footer_html }}",
+          "margins": "14mm 15mm 18mm 15mm",
+          "mediaType": "print",
+          "orientation": "portrait",
+          "expiration": 60,
+          "paperSize": "a4",
+          "printBackground": true
+        }
+      },
+      "id": "fd856938-9f8b-45fe-b510-c346dd236d03",
+      "name": "Render A4 PDF",
+      "type": "n8n-nodes-pdfco.PDFco Api",
+      "typeVersion": 1.1,
+      "position": [
+        1248,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "pdf"
+            }
+          }
+        }
+      },
+      "id": "cf7cc118-fbb9-414d-a810-dd42f65dc54f",
+      "name": "Download Generated PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1472,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=Document not generated. Structural validation failed: {{ $json.validation_summary }}"
+      },
+      "id": "ed7e70f3-3560-4422-85f0-f704e5c1e1b3",
+      "name": "Block Document Generation",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        192
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Start Document Generation": {
+      "main": [
+        [
+          {
+            "node": "Document Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Document Settings": {
+      "main": [
+        [
+          {
+            "node": "Get Clinical Case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Clinical Case": {
+      "main": [
+        [
+          {
+            "node": "Get Selected References",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Selected References": {
+      "main": [
+        [
+          {
+            "node": "Validate and Build Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and Build Document": {
+      "main": [
+        [
+          {
+            "node": "Structure Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structure Valid?": {
+      "main": [
+        [
+          {
+            "node": "Save Print-Ready HTML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Block Document Generation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Print-Ready HTML": {
+      "main": [
+        [
+          {
+            "node": "Render A4 PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render A4 PDF": {
+      "main": [
+        [
+          {
+            "node": "Download Generated PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [
+    {
+      "id": "235c94f4-11d0-4ab7-8ab1-288c810810e1",
+      "name": "Assemble learning document",
+      "nodeIds": [
+        "c70f4bb9-593c-4f79-901c-db259f98cf40",
+        "f9b2362d-cee3-436f-9d5d-06384ef3a18d",
+        "99f85dfe-8124-40b8-8e45-0b76c7552351",
+        "d6f194a7-ba6b-4b41-acae-662056ab72dd"
+      ],
+      "description": "Reads case CISA-D001-09 and its selected references (read only), checks the structure, renders the two-part A4 template"
+    },
+    {
+      "id": "f363dfa6-3068-4225-a44f-bdd99420d988",
+      "name": "Produce HTML and PDF",
+      "nodeIds": [
+        "fb4f9adf-ba25-4dba-bb2d-a2d794995ef8",
+        "fd856938-9f8b-45fe-b510-c346dd236d03",
+        "cf7cc118-fbb9-414d-a810-dd42f65dc54f"
+      ],
+      "description": "Saves the print-ready HTML file, converts it to an A4 PDF with page numbers, and downloads the PDF"
+    }
+  ]
+}

@@ -1,0 +1,197 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_title",
+    "primary_specialty",
+    "secondary_specialties",
+    "patient_age",
+    "age_unit",
+    "patient_sex",
+    "chief_complaint",
+    "clinical_history",
+    "medical_history",
+    "medications",
+    "allergies",
+    "vital_signs",
+    "physical_examination",
+    "investigations",
+    "documented_diagnosis",
+    "documented_differential_diagnoses",
+    "documented_management",
+    "examination_questions",
+    "documented_answers",
+    "learning_topics",
+    "missing_information",
+    "conflicting_information"
+  ],
+  "properties": {
+    "case_title": {
+      "type": "string",
+      "description": "Original title if provided; otherwise a neutral descriptive title that does not reveal the final diagnosis."
+    },
+    "primary_specialty": {
+      "type": "string",
+      "enum": [
+        "Emergency Medicine",
+        "Cardiology",
+        "Respiratory Medicine",
+        "Nephrology",
+        "Endocrinology and Metabolism",
+        "Gastroenterology",
+        "Neurology",
+        "Infectious Diseases",
+        "Hematology",
+        "Rheumatology",
+        "Pediatrics",
+        "Obstetrics and Gynecology",
+        "General Internal Medicine",
+        "Surgery",
+        "Psychiatry",
+        "Other",
+        "Unclassified"
+      ],
+      "description": "AI-inferred primary specialty from the controlled vocabulary."
+    },
+    "secondary_specialties": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "AI-inferred secondary specialties, only when clinically relevant. Empty array if none."
+    },
+    "patient_age": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Patient age as documented. Null if not documented."
+    },
+    "age_unit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Unit of patient_age (years, months, weeks, days). Null if age not documented."
+    },
+    "patient_sex": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Patient sex as documented. Null if not documented."
+    },
+    "chief_complaint": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Presenting complaint as documented."
+    },
+    "clinical_history": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "History of present illness with timelines, negations and uncertainty preserved."
+    },
+    "medical_history": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Past medical history as documented."
+    },
+    "medications": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Current medications as documented, with doses and units."
+    },
+    "allergies": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Allergies as documented. Use the documented negative (e.g. \"No known drug allergies\") only if explicitly stated."
+    },
+    "vital_signs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Each documented vital sign with value and unit."
+    },
+    "physical_examination": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Each documented examination finding, including explicit negatives."
+    },
+    "investigations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Each documented investigation and result with values and units."
+    },
+    "documented_diagnosis": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Diagnosis exactly as documented, keeping suspected/confirmed status. Null if none documented."
+    },
+    "documented_differential_diagnoses": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Differential diagnoses explicitly documented in the case."
+    },
+    "documented_management": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Management steps explicitly documented in the case."
+    },
+    "examination_questions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Original examination questions, verbatim."
+    },
+    "documented_answers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Original documented answers, verbatim. Never generate new answers."
+    },
+    "learning_topics": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "AI-inferred learning topics (inference, kept separate from facts)."
+    },
+    "missing_information": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Clinically relevant information that is not documented in the case."
+    },
+    "conflicting_information": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Contradictions found in the case, described without resolving them."
+    }
+  }
+}

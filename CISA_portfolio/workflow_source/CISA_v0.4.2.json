@@ -1,0 +1,1178 @@
+{
+  "name": "CISA v0.4.2 | Physician Evidence Review",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "CISA v0.4.2 | Physician Evidence Review",
+        "formDescription": "Manual physician review of evidence candidates. Every assessment here is your own input; nothing is approved automatically. Only references marked include or supplementary are copied to the evidence repository. Reference selection is not clinical case approval.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "What are you reviewing?",
+              "fieldType": "dropdown",
+              "fieldName": "review_mode",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Review retrieved test record"
+                  },
+                  {
+                    "option": "Add physician-supplied reference"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Evidence test record row ID (required when reviewing a retrieved record; 1 or higher)",
+              "fieldType": "number",
+              "fieldName": "test_row_id",
+              "placeholder": "e.g. 4"
+            },
+            {
+              "fieldLabel": "Case ID (physician-supplied references only)",
+              "fieldName": "case_id",
+              "placeholder": "CISA-20261213-223131-9"
+            },
+            {
+              "fieldLabel": "Physician-supplied: PMID",
+              "fieldName": "manual_pmid"
+            },
+            {
+              "fieldLabel": "Physician-supplied: title",
+              "fieldName": "manual_title"
+            },
+            {
+              "fieldLabel": "Physician-supplied: authors",
+              "fieldName": "manual_authors"
+            },
+            {
+              "fieldLabel": "Physician-supplied: journal or issuing body",
+              "fieldName": "manual_journal"
+            },
+            {
+              "fieldLabel": "Physician-supplied: publication date",
+              "fieldName": "manual_publication_date",
+              "placeholder": "2026 Jan 2"
+            },
+            {
+              "fieldLabel": "Physician-supplied: DOI",
+              "fieldName": "manual_doi"
+            },
+            {
+              "fieldLabel": "Physician-supplied: URL",
+              "fieldName": "manual_url",
+              "placeholder": "https://"
+            },
+            {
+              "fieldLabel": "Physician-supplied: publication types (comma-separated)",
+              "fieldName": "manual_publication_types",
+              "placeholder": "Practice Guideline"
+            },
+            {
+              "fieldLabel": "Relevance assessment",
+              "fieldType": "dropdown",
+              "fieldName": "relevance_assessment",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "not_assessed"
+                  },
+                  {
+                    "option": "relevant"
+                  },
+                  {
+                    "option": "partially_relevant"
+                  },
+                  {
+                    "option": "not_relevant"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Applicability assessment",
+              "fieldType": "dropdown",
+              "fieldName": "applicability_assessment",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "not_assessed"
+                  },
+                  {
+                    "option": "applicable"
+                  },
+                  {
+                    "option": "partially_applicable"
+                  },
+                  {
+                    "option": "not_applicable"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Guideline currency status",
+              "fieldType": "dropdown",
+              "fieldName": "guideline_currency_status",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "not_verified"
+                  },
+                  {
+                    "option": "verified_current_on_official_source"
+                  },
+                  {
+                    "option": "superseded_or_outdated"
+                  },
+                  {
+                    "option": "unable_to_verify"
+                  },
+                  {
+                    "option": "not_a_guideline"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Official source URL",
+              "fieldName": "official_source_url",
+              "placeholder": "https://"
+            },
+            {
+              "fieldLabel": "Official source verification status",
+              "fieldType": "dropdown",
+              "fieldName": "official_source_verification_status",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "not_verified"
+                  },
+                  {
+                    "option": "verified_on_official_source"
+                  },
+                  {
+                    "option": "source_not_found"
+                  },
+                  {
+                    "option": "discrepancy_found"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Verification date",
+              "fieldType": "date",
+              "fieldName": "verification_date"
+            },
+            {
+              "fieldLabel": "Review rationale",
+              "fieldType": "textarea",
+              "fieldName": "review_rationale",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Reviewer identifier",
+              "fieldName": "reviewer_identifier",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Selection decision",
+              "fieldType": "dropdown",
+              "fieldName": "selection_decision",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "pending"
+                  },
+                  {
+                    "option": "include"
+                  },
+                  {
+                    "option": "supplementary"
+                  },
+                  {
+                    "option": "exclude"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Record review",
+          "path": "cisa-demo-v0-4-2"
+        }
+      },
+      "id": "8156fd19-9a68-4655-b135-52791f2f874e",
+      "name": "Physician Review Submission",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const j = $json;\nconst s = function (v) { return (v === undefined || v === null) ? '' : String(v).trim(); };\nconst isUrl = function (u) { return /^https?:[/][/][^ ]+[.][^ ]+/i.test(u); };\nconst errors = [];\nconst modeLabel = s(j.review_mode);\nlet mode = '';\nif (modeLabel === 'Review retrieved test record') mode = 'retrieved_test_record';\nelse if (modeLabel === 'Add physician-supplied reference') mode = 'physician_supplied_reference';\nelse errors.push('review_mode is missing or not recognised');\nconst allowed = {\n  relevance_assessment: ['not_assessed', 'relevant', 'partially_relevant', 'not_relevant'],\n  applicability_assessment: ['not_assessed', 'applicable', 'partially_applicable', 'not_applicable'],\n  guideline_currency_status: ['not_verified', 'verified_current_on_official_source', 'superseded_or_outdated', 'unable_to_verify', 'not_a_guideline'],\n  official_source_verification_status: ['not_verified', 'verified_on_official_source', 'source_not_found', 'discrepancy_found'],\n  selection_decision: ['pending', 'include', 'supplementary', 'exclude']\n};\nconst v = {};\nObject.keys(allowed).forEach(function (k) {\n  v[k] = s(j[k]);\n  if (allowed[k].indexOf(v[k]) === -1) errors.push(k + ' must be one of: ' + allowed[k].join(', '));\n});\nconst reviewer = s(j.reviewer_identifier);\nif (!reviewer) errors.push('reviewer_identifier is required');\nif (reviewer.length > 100) errors.push('reviewer_identifier is longer than 100 characters');\nconst rationale = s(j.review_rationale);\nif (rationale.length < 10) errors.push('review_rationale is required (at least 10 characters)');\nconst officialUrl = s(j.official_source_url);\nif (officialUrl && !isUrl(officialUrl)) errors.push('official_source_url must be a full http:// or https:// address');\nconst vdate = s(j.verification_date).slice(0, 10);\nif (vdate) {\n  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(vdate) || isNaN(Date.parse(vdate))) errors.push('verification_date must be a valid date (YYYY-MM-DD)');\n  else if (vdate > new Date().toISOString().slice(0, 10)) errors.push('verification_date cannot be in the future');\n}\nif (v.official_source_verification_status === 'verified_on_official_source' && (!officialUrl || !vdate)) errors.push('verified_on_official_source requires official_source_url and verification_date');\nif (v.guideline_currency_status === 'verified_current_on_official_source' && v.official_source_verification_status !== 'verified_on_official_source') errors.push('verified_current_on_official_source requires official_source_verification_status verified_on_official_source, with URL and date');\nconst promote = v.selection_decision === 'include' || v.selection_decision === 'supplementary';\nif (promote) {\n  if (v.relevance_assessment === 'not_assessed' || v.applicability_assessment === 'not_assessed') errors.push('include or supplementary requires relevance and applicability to be assessed');\n  if (v.relevance_assessment === 'not_relevant') errors.push('a reference assessed as not_relevant cannot be include or supplementary');\n  if (v.applicability_assessment === 'not_applicable') errors.push('a reference assessed as not_applicable cannot be include or supplementary');\n}\nlet testRowId = null;\nif (mode === 'retrieved_test_record') {\n  const n = Number(s(j.test_row_id));\n  if (!s(j.test_row_id) || !Number.isInteger(n) || n < 1) errors.push('Evidence test record row ID is required for retrieved records: enter the row ID (1 or higher) from CISA_Evidence_References_TEST (received: ' + (s(j.test_row_id) || 'empty') + ')');\n  else testRowId = n;\n}\nconst manual = { pmid: s(j.manual_pmid), title: s(j.manual_title), authors: s(j.manual_authors), journal: s(j.manual_journal), publication_date: s(j.manual_publication_date), doi: s(j.manual_doi), url: s(j.manual_url), publication_types: s(j.manual_publication_types) };\nconst caseId = s(j.case_id);\nif (mode === 'physician_supplied_reference') {\n  if (!caseId) errors.push('case_id is required for physician-supplied references');\n  if (!manual.title) errors.push('manual_title is required for physician-supplied references');\n  if (!manual.pmid && !manual.doi && !manual.url) errors.push('a physician-supplied reference needs a PMID, DOI or URL');\n  if (manual.pmid && !/^[0-9]{1,9}$/.test(manual.pmid)) errors.push('manual_pmid must contain digits only');\n  if (manual.url && !isUrl(manual.url)) errors.push('manual_url must be a full http:// or https:// address');\n}\nconst now = new Date().toISOString();\nreturn { json: {\n  review_valid: errors.length === 0,\n  validation_errors: errors,\n  review_mode: mode,\n  test_row_id: testRowId,\n  case_id_input: caseId,\n  manual: manual,\n  relevance_assessment: v.relevance_assessment,\n  applicability_assessment: v.applicability_assessment,\n  guideline_currency_status: v.guideline_currency_status,\n  official_source_verification_status: v.official_source_verification_status,\n  selection_decision: v.selection_decision,\n  official_source_url: officialUrl || null,\n  verification_date: vdate || null,\n  review_rationale: rationale,\n  reviewer_identifier: reviewer,\n  review_timestamp: now,\n  review_id: 'REV-' + now.replace(/[^0-9]/g, '').slice(0, 14) + '-' + $execution.id,\n  promote_requested: promote,\n  form_mode: j.formMode || null\n} };"
+      },
+      "id": "8dc1a186-4081-4cd1-b633-af8f3d18a60b",
+      "name": "Validate Review Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "rv1",
+              "leftValue": "={{ $json.review_valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4b354f4f-c7ed-4ed0-8d47-a8a1bc678462",
+      "name": "Review Input Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        496,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "rm1",
+              "leftValue": "={{ $json.review_mode }}",
+              "rightValue": "retrieved_test_record",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "75e473b7-62ec-4710-9309-6939f36a9e89",
+      "name": "Retrieved Test Record?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_EVIDENCE_TEST_TABLE_ID",
+          "cachedResultName": "CISA_Evidence_References_TEST"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $json.test_row_id }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "0c51f3ec-54ce-4434-a826-70ca2e6c9746",
+      "name": "Get Evidence Test Record",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        944,
+        128
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "function finish(r, rec, errors) {\n  const promote = r.promote_requested === true;\n  rec.relevance_assessment = r.relevance_assessment;\n  rec.applicability_assessment = r.applicability_assessment;\n  rec.guideline_currency_status = r.guideline_currency_status;\n  rec.official_source_url = r.official_source_url;\n  rec.official_source_verification_status = r.official_source_verification_status;\n  rec.verification_date = r.verification_date;\n  rec.review_rationale = r.review_rationale;\n  rec.reviewer_identifier = r.reviewer_identifier;\n  rec.review_timestamp = r.review_timestamp;\n  rec.review_id = r.review_id;\n  rec.selection_decision = r.selection_decision;\n  rec.review_status = promote ? 'physician_selected' : 'physician_reviewed_not_selected';\n  rec.evidence_disclaimer = 'Physician-reviewed reference record. Selection is a reference decision only and is not clinical case approval. Guideline currency is only as recorded in guideline_currency_status and official_source_verification_status by the reviewer; nothing was verified automatically.';\n  rec.pdf_section = r.selection_decision === 'include' ? 'main_references' : (r.selection_decision === 'supplementary' ? 'supplementary_references' : null);\n  const parts = [rec.authors, rec.title, rec.journal, rec.publication_date, rec.pmid ? 'PMID: ' + rec.pmid : null, rec.doi ? 'doi: ' + rec.doi : null].filter(function (p) { return p; });\n  rec.citation_text = parts.length ? parts.join('. ').split('..').join('.') : null;\n  rec.promoted_at = null;\n  rec.review_mode = r.review_mode;\n  rec.promote_requested = promote;\n  rec.record_ok = errors.length === 0;\n  rec.validation_errors = errors;\n  return [{ json: rec }];\n}\nconst r = $('Validate Review Input').first().json;\nconst rows = $input.all().map(function (i) { return i.json; }).filter(function (x) { return x && x.reference_id; });\nconst errors = [];\nif (rows.length === 0) errors.push('No record found in CISA_Evidence_References_TEST with row ID ' + r.test_row_id);\nif (rows.length > 1) errors.push('More than one record matched row ID ' + r.test_row_id);\nconst t = rows.length === 1 ? rows[0] : {};\nif (rows.length === 1 && (!t.case_id || !t.pmid)) errors.push('Test record ' + t.id + ' has no case_id or PMID');\nconst rec = {};\nconst meta = ['case_id', 'dataset_case_id', 'retrieval_run_id', 'retrieval_timestamp', 'source_database', 'search_concept', 'concept_source', 'concept_basis', 'search_query', 'esearch_total_count', 'result_rank', 'pmid', 'title', 'authors', 'journal', 'publication_date', 'publication_types_json', 'is_guideline_publication_type', 'doi', 'pubmed_url', 'pubmed_record_status', 'retrieval_pathway', 'publication_type_classification', 'language', 'language_preference', 'search_concept_type', 'supporting_findings_json', 'certainty_label', 'esearch_sort'];\nmeta.forEach(function (k) { rec[k] = (t[k] === undefined) ? null : t[k]; });\nconst refKey = t.reference_key || ((t.case_id && t.pmid) ? t.case_id + '|PMID:' + t.pmid : null);\nrec.reference_id = refKey;\nrec.reference_key = refKey;\nrec.reference_provenance = 'automated_pubmed_retrieval';\nrec.source_test_table_id = 'REPLACE_EVIDENCE_TEST_TABLE_ID';\nrec.source_test_row_id = (t.id === undefined) ? null : t.id;\nrec.source_reference_id = t.reference_id || null;\nrec.reference_url = t.pubmed_url || null;\nreturn finish(r, rec, errors);"
+      },
+      "id": "dfcc8709-628a-4e74-8f9a-4f0f206a1f4b",
+      "name": "Build Reviewed Retrieved Record",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "rr1",
+              "leftValue": "={{ $json.record_ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "66f9ab06-428e-4294-87a8-b0fa9c1c2543",
+      "name": "Record Ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1392,
+        224
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b18427e8-ed0e-41c4-928b-99e3a22c7019",
+      "name": "Accepted Review Record",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1616,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "sr1",
+              "leftValue": "={{ $json.promote_requested }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "68bce6a8-0a6f-4a79-ac7c-ce5a387c4257",
+      "name": "Selected for Repository?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_EVIDENCE_TABLE_ID",
+          "cachedResultName": "CISA_Evidence_References"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "reference_key",
+              "keyValue": "={{ $json.reference_key }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "91fd0520-b691-4b4f-9be2-1a4a4f5232eb",
+      "name": "Find Existing Repository Entry",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        416
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "ar1",
+              "leftValue": "={{ $json.id !== undefined && $json.id !== null }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ab92ec4a-34f9-4c45-880a-146e52ed201e",
+      "name": "Already in Repository?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const base = $('Selected for Repository?').first().json;\nconst existing = $input.first().json;\nreturn [{ json: Object.assign({}, base, { promotion_status: 'duplicate_blocked', promoted_reference_id: existing.reference_id || base.reference_key, review_notes: 'Repository already holds reference_key ' + base.reference_key + ' (row ' + existing.id + '); not copied again.' }) }];"
+      },
+      "id": "c1e2c12a-cb5b-4bb0-be7b-525de2ed8dfd",
+      "name": "Mark Duplicate Blocked",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2144,
+        128
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\nconst n = function (v) { return (v === undefined) ? null : v; };\nreturn [{ json: {\n  review_id: n(r.review_id),\n  review_event: 'physician_review',\n  review_mode: n(r.review_mode),\n  source_table_id: n(r.source_test_table_id),\n  source_row_id: n(r.source_test_row_id),\n  source_reference_id: n(r.source_reference_id),\n  reference_key: n(r.reference_key),\n  case_id: n(r.case_id),\n  dataset_case_id: n(r.dataset_case_id),\n  pmid: n(r.pmid),\n  title: n(r.title),\n  reference_provenance: n(r.reference_provenance),\n  review_priority: null,\n  relevance_assessment: n(r.relevance_assessment),\n  applicability_assessment: n(r.applicability_assessment),\n  guideline_currency_status: n(r.guideline_currency_status),\n  official_source_url: n(r.official_source_url),\n  official_source_verification_status: n(r.official_source_verification_status),\n  verification_date: n(r.verification_date),\n  review_rationale: n(r.review_rationale),\n  reviewer_identifier: n(r.reviewer_identifier),\n  review_timestamp: n(r.review_timestamp),\n  selection_decision: n(r.selection_decision),\n  assessment_origin: 'manual_reviewer_input',\n  promotion_status: n(r.promotion_status),\n  promoted_reference_id: n(r.promoted_reference_id),\n  notes: n(r.review_notes)\n} }];"
+      },
+      "id": "45fafc26-269b-443f-9b3c-d32e173372a1",
+      "name": "Prepare Review Log Entry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2368,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_REVIEW_TABLE_ID",
+          "cachedResultName": "CISA_Evidence_Reviews"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": null
+        },
+        "options": {}
+      },
+      "id": "f0777abd-8ecd-4a61-b99a-4a1cf4dc2a11",
+      "name": "Log Review Decision",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2592,
+        320
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Review recorded",
+        "completionMessage": "=Review ID: {{ $('Prepare Review Log Entry').first().json.review_id }} | Reference: {{ $('Prepare Review Log Entry').first().json.reference_key }} | Decision: {{ $('Prepare Review Log Entry').first().json.selection_decision }} | Repository: {{ $('Prepare Review Log Entry').first().json.promotion_status }}. This is a reference decision only, not clinical case approval.",
+        "options": {}
+      },
+      "id": "2a9a9853-b352-4868-9603-9e26cae96f9d",
+      "name": "Review Recorded",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        2816,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = $input.first().json.error;\nreturn [{ json: { failure_stage: 'review_log_insert', message: 'Review decision was not written to CISA_Evidence_Reviews: ' + (e ? (e.message || String(e)) : 'unknown error') + '. Any repository copy made in this run remains.' } }];"
+      },
+      "id": "7209af5f-f750-418b-b619-a726e9fb90ee",
+      "name": "Report Review Log Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2816,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=CISA evidence review storage failed ({{ $json.failure_stage }}): {{ $json.message }}"
+      },
+      "id": "07364903-cd0f-48f0-9929-bd38a2f9023c",
+      "name": "Mark Storage as Failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        3040,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $('Selected for Repository?').first().json;\nconst cols = ['reference_id', 'case_id', 'dataset_case_id', 'retrieval_run_id', 'retrieval_timestamp', 'source_database', 'search_concept', 'concept_source', 'concept_basis', 'search_query', 'esearch_total_count', 'result_rank', 'pmid', 'title', 'authors', 'journal', 'publication_date', 'publication_types_json', 'is_guideline_publication_type', 'doi', 'pubmed_url', 'pubmed_record_status', 'relevance_assessment', 'applicability_assessment', 'guideline_currency_status', 'review_status', 'evidence_disclaimer', 'reference_key', 'retrieval_pathway', 'publication_type_classification', 'language', 'language_preference', 'search_concept_type', 'supporting_findings_json', 'certainty_label', 'esearch_sort', 'reference_provenance', 'source_test_table_id', 'source_test_row_id', 'source_reference_id', 'official_source_url', 'official_source_verification_status', 'verification_date', 'review_rationale', 'reviewer_identifier', 'review_timestamp', 'selection_decision', 'review_id', 'promoted_at', 'pdf_section', 'citation_text', 'reference_url'];\nconst out = {};\ncols.forEach(function (c) { out[c] = (r[c] === undefined) ? null : r[c]; });\nout.promoted_at = new Date().toISOString();\nreturn [{ json: out }];"
+      },
+      "id": "d0fd6565-d9f0-4e83-826c-de3075e77b49",
+      "name": "Prepare Repository Record",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        544
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_EVIDENCE_TABLE_ID",
+          "cachedResultName": "CISA_Evidence_References"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": null
+        },
+        "options": {}
+      },
+      "id": "2fe1c468-547f-4736-8334-f176b36bbad1",
+      "name": "Save Selected Reference",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1696,
+        544
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_CASE_TABLE_ID",
+          "cachedResultName": "CISA_Clinical_Cases"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "case_id",
+              "keyValue": "={{ $('Prepare Repository Record').first().json.case_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "evidence_retrieval_status": "physician_selected_references_stored"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "evidence_retrieval_status",
+              "displayName": "evidence_retrieval_status",
+              "type": "string",
+              "display": true,
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7a206388-d4ec-4c9a-86bf-ee7ac211351e",
+      "name": "Update Case Evidence Status",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1920,
+        448
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const base = $('Selected for Repository?').first().json;\nconst saved = $('Save Selected Reference').first().json;\nconst upd = $input.first().json;\nconst statusNote = (upd && upd.id !== undefined) ? 'case evidence_retrieval_status set to physician_selected_references_stored' : 'no matching case row, so case evidence_retrieval_status was not changed';\nreturn [{ json: Object.assign({}, base, { promotion_status: 'promoted', promoted_reference_id: base.reference_key, review_notes: 'Copied to CISA_Evidence_References row ' + saved.id + '; ' + statusNote + '.' }) }];"
+      },
+      "id": "d23f024a-e31e-4573-af39-5ea25f424771",
+      "name": "Mark Promoted",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2144,
+        320
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = $input.first().json.error;\nreturn [{ json: { failure_stage: 'repository_insert', message: 'Selected reference was not stored in CISA_Evidence_References: ' + (e ? (e.message || String(e)) : 'unknown error') + '. Case status and review log were not changed.' } }];"
+      },
+      "id": "d1fc2535-d88f-4867-8b44-7aa9e06fea8e",
+      "name": "Report Storage Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2816,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = $input.first().json.error;\nreturn [{ json: { failure_stage: 'case_status_update', message: 'Reference was stored in CISA_Evidence_References, but the case evidence_retrieval_status was not updated: ' + (e ? (e.message || String(e)) : 'unknown error') + '. Review log was not written.' } }];"
+      },
+      "id": "0ac38d6e-9d86-4152-a80c-01a1c85fbf07",
+      "name": "Report Status Update Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2816,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const base = $input.first().json;\nreturn [{ json: Object.assign({}, base, { promotion_status: 'not_requested', promoted_reference_id: null, review_notes: 'Decision ' + base.selection_decision + '; not copied to the evidence repository.' }) }];"
+      },
+      "id": "c366a18c-eb6e-4e26-a8aa-176fc70f24e7",
+      "name": "Mark Not Promoted",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2144,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = ($input.first().json.validation_errors || []);\nconst errors = e.length ? e : ['Unknown validation error'];\nreturn [{ json: { review_recorded: false, validation_errors: errors, message: errors.map(function (m, i) { return (i + 1) + '. ' + m; }).join('\\n') } }];"
+      },
+      "id": "4d0e9d22-747e-46dc-ab01-2d964f3598d2",
+      "name": "Report Review Rejection",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1616,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Review not recorded",
+        "completionMessage": "=Nothing was saved. Please go back, correct the following and submit again:\n{{ $json.message }}",
+        "options": {}
+      },
+      "id": "ce3dd52d-6a67-44cf-af3f-59302c6f3689",
+      "name": "Show Review Not Recorded",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.6,
+      "position": [
+        1840,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_CASE_TABLE_ID",
+          "cachedResultName": "CISA_Clinical_Cases"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "case_id",
+              "keyValue": "={{ $json.case_id_input }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "eb2c00ff-28bf-4b70-970b-416aa20218d7",
+      "name": "Get Stored Case",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        944,
+        320
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "function finish(r, rec, errors) {\n  const promote = r.promote_requested === true;\n  rec.relevance_assessment = r.relevance_assessment;\n  rec.applicability_assessment = r.applicability_assessment;\n  rec.guideline_currency_status = r.guideline_currency_status;\n  rec.official_source_url = r.official_source_url;\n  rec.official_source_verification_status = r.official_source_verification_status;\n  rec.verification_date = r.verification_date;\n  rec.review_rationale = r.review_rationale;\n  rec.reviewer_identifier = r.reviewer_identifier;\n  rec.review_timestamp = r.review_timestamp;\n  rec.review_id = r.review_id;\n  rec.selection_decision = r.selection_decision;\n  rec.review_status = promote ? 'physician_selected' : 'physician_reviewed_not_selected';\n  rec.evidence_disclaimer = 'Physician-reviewed reference record. Selection is a reference decision only and is not clinical case approval. Guideline currency is only as recorded in guideline_currency_status and official_source_verification_status by the reviewer; nothing was verified automatically.';\n  rec.pdf_section = r.selection_decision === 'include' ? 'main_references' : (r.selection_decision === 'supplementary' ? 'supplementary_references' : null);\n  const parts = [rec.authors, rec.title, rec.journal, rec.publication_date, rec.pmid ? 'PMID: ' + rec.pmid : null, rec.doi ? 'doi: ' + rec.doi : null].filter(function (p) { return p; });\n  rec.citation_text = parts.length ? parts.join('. ').split('..').join('.') : null;\n  rec.promoted_at = null;\n  rec.review_mode = r.review_mode;\n  rec.promote_requested = promote;\n  rec.record_ok = errors.length === 0;\n  rec.validation_errors = errors;\n  return [{ json: rec }];\n}\nconst r = $('Validate Review Input').first().json;\nconst m = r.manual;\nconst rows = $input.all().map(function (i) { return i.json; }).filter(function (x) { return x && x.case_id; });\nconst errors = [];\nif (rows.length === 0) errors.push('No stored case in CISA_Clinical_Cases with case_id ' + r.case_id_input);\nif (rows.length > 1) errors.push('Several stored cases share case_id ' + r.case_id_input + '; resolve this before adding references');\nconst c = rows.length === 1 ? rows[0] : {};\nconst idPart = m.pmid ? 'PMID:' + m.pmid : (m.doi ? 'DOI:' + m.doi.toLowerCase() : 'URL:' + m.url);\nconst refKey = c.case_id ? c.case_id + '|' + idPart : null;\nconst types = m.publication_types ? m.publication_types.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x; }) : [];\nconst pubmedUrl = m.pmid ? 'https://pubmed.ncbi.nlm.nih.gov/' + m.pmid + '/' : null;\nconst rec = {\n  reference_id: refKey,\n  reference_key: refKey,\n  case_id: c.case_id || null,\n  dataset_case_id: c.dataset_case_id || null,\n  retrieval_run_id: r.review_id,\n  retrieval_timestamp: r.review_timestamp,\n  source_database: 'Physician-supplied (not automatically retrieved)',\n  search_concept: null,\n  concept_source: 'physician_supplied',\n  concept_basis: 'Reference identified independently by the reviewer. Not retrieved by the automated PubMed search; metadata as entered by the reviewer.',\n  search_query: null,\n  esearch_total_count: null,\n  result_rank: null,\n  pmid: m.pmid || null,\n  title: m.title || null,\n  authors: m.authors || null,\n  journal: m.journal || null,\n  publication_date: m.publication_date || null,\n  publication_types_json: JSON.stringify(types),\n  is_guideline_publication_type: null,\n  doi: m.doi || null,\n  pubmed_url: pubmedUrl,\n  pubmed_record_status: 'not_retrieved_physician_supplied',\n  retrieval_pathway: 'physician_supplied_manual_entry',\n  publication_type_classification: 'physician_reported_not_checked_against_pubmed',\n  language: null,\n  language_preference: null,\n  search_concept_type: 'physician_supplied',\n  supporting_findings_json: '[]',\n  certainty_label: 'physician_supplied_reference',\n  esearch_sort: null,\n  reference_provenance: 'physician_supplied',\n  source_test_table_id: null,\n  source_test_row_id: null,\n  source_reference_id: null,\n  reference_url: m.url || pubmedUrl\n};\nreturn finish(r, rec, errors);"
+      },
+      "id": "1bc7fd88-7c39-4237-87d0-081367b5c489",
+      "name": "Build Physician-Supplied Record",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        320
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Physician Review Submission": {
+      "main": [
+        [
+          {
+            "node": "Validate Review Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Review Input": {
+      "main": [
+        [
+          {
+            "node": "Review Input Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review Input Valid?": {
+      "main": [
+        [
+          {
+            "node": "Retrieved Test Record?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Review Rejection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieved Test Record?": {
+      "main": [
+        [
+          {
+            "node": "Get Evidence Test Record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Stored Case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Evidence Test Record": {
+      "main": [
+        [
+          {
+            "node": "Build Reviewed Retrieved Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Reviewed Retrieved Record": {
+      "main": [
+        [
+          {
+            "node": "Record Ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Ready?": {
+      "main": [
+        [
+          {
+            "node": "Accepted Review Record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Review Rejection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accepted Review Record": {
+      "main": [
+        [
+          {
+            "node": "Selected for Repository?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Selected for Repository?": {
+      "main": [
+        [
+          {
+            "node": "Find Existing Repository Entry",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Not Promoted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Existing Repository Entry": {
+      "main": [
+        [
+          {
+            "node": "Already in Repository?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already in Repository?": {
+      "main": [
+        [
+          {
+            "node": "Mark Duplicate Blocked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Repository Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Duplicate Blocked": {
+      "main": [
+        [
+          {
+            "node": "Prepare Review Log Entry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Review Log Entry": {
+      "main": [
+        [
+          {
+            "node": "Log Review Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Review Decision": {
+      "main": [
+        [
+          {
+            "node": "Review Recorded",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Review Log Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Review Log Failure": {
+      "main": [
+        [
+          {
+            "node": "Mark Storage as Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Repository Record": {
+      "main": [
+        [
+          {
+            "node": "Save Selected Reference",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Selected Reference": {
+      "main": [
+        [
+          {
+            "node": "Update Case Evidence Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Storage Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Case Evidence Status": {
+      "main": [
+        [
+          {
+            "node": "Mark Promoted",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Status Update Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Promoted": {
+      "main": [
+        [
+          {
+            "node": "Prepare Review Log Entry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Storage Failure": {
+      "main": [
+        [
+          {
+            "node": "Mark Storage as Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Status Update Failure": {
+      "main": [
+        [
+          {
+            "node": "Mark Storage as Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Not Promoted": {
+      "main": [
+        [
+          {
+            "node": "Prepare Review Log Entry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Review Rejection": {
+      "main": [
+        [
+          {
+            "node": "Show Review Not Recorded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Stored Case": {
+      "main": [
+        [
+          {
+            "node": "Build Physician-Supplied Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Physician-Supplied Record": {
+      "main": [
+        [
+          {
+            "node": "Record Ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [
+    {
+      "id": "9225a3f1-e97c-4a77-8519-efa74832e22f",
+      "name": "Check review and source",
+      "nodeIds": [
+        "8dc1a186-4081-4cd1-b633-af8f3d18a60b",
+        "4b354f4f-c7ed-4ed0-8d47-a8a1bc678462",
+        "75e473b7-62ec-4710-9309-6939f36a9e89",
+        "0c51f3ec-54ce-4434-a826-70ca2e6c9746",
+        "dfcc8709-628a-4e74-8f9a-4f0f206a1f4b",
+        "eb2c00ff-28bf-4b70-970b-416aa20218d7",
+        "1bc7fd88-7c39-4237-87d0-081367b5c489",
+        "66f9ab06-428e-4294-87a8-b0fa9c1c2543",
+        "b18427e8-ed0e-41c4-928b-99e3a22c7019",
+        "4d0e9d22-747e-46dc-ab01-2d964f3598d2",
+        "ce3dd52d-6a67-44cf-af3f-59302c6f3689"
+      ],
+      "description": "Rejects incomplete or inconsistent manual assessments, then loads the test record or checks the case for a physician-supplied reference"
+    },
+    {
+      "id": "6d939d02-93b7-49c4-992d-573ea1d63b1d",
+      "name": "Record decision and promote",
+      "nodeIds": [
+        "68bce6a8-0a6f-4a79-ac7c-ce5a387c4257",
+        "91fd0520-b691-4b4f-9be2-1a4a4f5232eb",
+        "ab92ec4a-34f9-4c45-880a-146e52ed201e",
+        "c1e2c12a-cb5b-4bb0-be7b-525de2ed8dfd",
+        "d0fd6565-d9f0-4e83-826c-de3075e77b49",
+        "2fe1c468-547f-4736-8334-f176b36bbad1",
+        "7a206388-d4ec-4c9a-86bf-ee7ac211351e",
+        "d23f024a-e31e-4573-af39-5ea25f424771",
+        "c366a18c-eb6e-4e26-a8aa-176fc70f24e7",
+        "45fafc26-269b-443f-9b3c-d32e173372a1",
+        "f0777abd-8ecd-4a61-b99a-4a1cf4dc2a11",
+        "d1fc2535-d88f-4867-8b44-7aa9e06fea8e",
+        "0ac38d6e-9d86-4152-a80c-01a1c85fbf07",
+        "7209af5f-f750-418b-b619-a726e9fb90ee",
+        "07364903-cd0f-48f0-9929-bd38a2f9023c",
+        "2a9a9853-b352-4868-9603-9e26cae96f9d"
+      ],
+      "description": "Logs every decision; copies include or supplementary references to the repository once, then updates the case evidence status"
+    }
+  ]
+}

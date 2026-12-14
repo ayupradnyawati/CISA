@@ -1,0 +1,99 @@
+{
+  "node": "v22.16.0",
+  "total": 23,
+  "passed": 23,
+  "results": [
+    {
+      "name": "v0.2 nullable fields and empty arrays accepted",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.2 missing required key rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.2 extra key rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.2 invalid age unit rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.2 negative weight rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.2 invalid specialty rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.2 array with number rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.2 missing weight and glucose flagged",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.2 empty source rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.4.1 no stored case rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.4.1 ambiguous lookup rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.4.1 mismatched dataset ID rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.4.1 one valid snapshot accepted",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.4.2 valid educational include accepted without claiming currency",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.4.2 include with unassessed applicability rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.4.2 verified official source without URL/date rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.4.2 current guideline without official verification rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.4.2 exclusion not promoted",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.5.1 minimal stored synthetic case renders draft HTML",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.5.1 wrong dataset ID blocks document",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.5.1 malformed stored snapshot blocks document",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.5.1 non-synthetic flag blocks document",
+      "status": "PASS"
+    },
+    {
+      "name": "v0.5.1 unselected reference blocks document",
+      "status": "PASS"
+    }
+  ]
+}

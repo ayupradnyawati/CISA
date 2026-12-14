@@ -1,0 +1,1572 @@
+{
+  "name": "CISA v0.4.1 | Guideline-Focused Evidence Retrieval",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "CISA v0.4.1 | Guideline-Focused Evidence Retrieval",
+        "formDescription": "Retrieve guideline-focused PubMed candidates for a case stored in CISA_Clinical_Cases. Results are unreviewed literature for physician review only. No result is confirmed as the latest applicable guideline.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Case ID (required when the dataset case ID matches more than one stored record)",
+              "fieldName": "case_id",
+              "placeholder": "CISA-20261213-223131-9"
+            },
+            {
+              "fieldLabel": "Dataset case ID",
+              "fieldName": "dataset_case_id",
+              "placeholder": "CISA-D001-09"
+            },
+            {
+              "fieldLabel": "Developer search hypothesis (optional, leave empty for AI-generated unconfirmed hypotheses)",
+              "fieldName": "developer_search_hypothesis",
+              "placeholder": "myasthenia gravis"
+            },
+            {
+              "fieldLabel": "Maximum candidates per search concept",
+              "fieldType": "dropdown",
+              "fieldName": "max_results",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "5"
+                  },
+                  {
+                    "option": "3"
+                  },
+                  {
+                    "option": "10"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Store references in",
+              "fieldType": "dropdown",
+              "fieldName": "storage_target",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Test table"
+                  },
+                  {
+                    "option": "Evidence repository"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Retrieve guideline candidates",
+          "path": "cisa-demo-v0-4-1"
+        }
+      },
+      "id": "407f3d9c-c502-4bc6-bcaa-952ea68f2356",
+      "name": "Evidence Retrieval Request",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const j = $json;\nconst clean = (v) => (typeof v === 'string' ? v.trim() : '');\nconst caseId = clean(j.case_id);\nconst datasetCaseId = clean(j.dataset_case_id);\nconst hypothesis = clean(j.developer_search_hypothesis);\nlet maxResults = parseInt(j.max_results, 10);\nif (!Number.isFinite(maxResults) || maxResults < 1) maxResults = 5;\nif (maxResults > 10) maxResults = 10;\nconst errors = [];\nif (!caseId && !datasetCaseId) errors.push('Either case_id or dataset_case_id is required');\nif (hypothesis.length > 200) errors.push('Developer search hypothesis is longer than 200 characters');\nif (/\\b(AND|OR|NOT)\\b|\\[|\\]/.test(hypothesis)) errors.push('Developer search hypothesis must be a plain phrase without boolean operators or field tags');\nconst toRepository = j.storage_target === 'Evidence repository';\nconst now = new Date();\nreturn {\n  json: {\n    requested_case_id: caseId || null,\n    requested_dataset_case_id: datasetCaseId || null,\n    lookup_column: caseId ? 'case_id' : 'dataset_case_id',\n    lookup_value: caseId || datasetCaseId,\n    developer_search_hypothesis: hypothesis || null,\n    max_results: maxResults,\n    storage_target: toRepository ? 'CISA_Evidence_References' : 'CISA_Evidence_References_TEST',\n    storage_table_id: toRepository ? 'REPLACE_EVIDENCE_TABLE_ID' : 'REPLACE_EVIDENCE_TEST_TABLE_ID',\n    retrieval_run_id: 'EVR41-' + now.toISOString().replace(/[-:.TZ]/g, '').slice(0, 14) + '-' + $execution.id,\n    retrieval_timestamp: now.toISOString(),\n    request_errors: errors,\n    request_valid: errors.length === 0\n  }\n};"
+      },
+      "id": "7525f8c2-7445-4a9a-b333-5e6df34884ad",
+      "name": "Prepare Retrieval Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "rv1",
+              "leftValue": "={{ $json.request_valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ab654642-f355-4ebc-b9ca-2737547885af",
+      "name": "Request Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        496,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_CASE_TABLE_ID",
+          "cachedResultName": "CISA_Clinical_Cases"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "={{ $json.lookup_column }}",
+              "keyValue": "={{ $json.lookup_value }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "e31cab57-8705-4e1b-8514-cc0b182821c0",
+      "name": "Get Matching Stored Cases",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        128
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const req = $('Prepare Retrieval Request').first().json;\nconst rows = $input.all().map(i => i.json).filter(r => r && r.case_id);\nconst errors = [];\nlet row = null;\nconst distinctCaseIds = [...new Set(rows.map(r => r.case_id))];\nif (rows.length === 0) {\n  errors.push('No stored case found in CISA_Clinical_Cases for ' + req.lookup_column + ' = ' + req.lookup_value);\n} else if (distinctCaseIds.length > 1 || rows.length > 1) {\n  errors.push('Ambiguous case selection: ' + req.lookup_column + ' = ' + req.lookup_value + ' matches ' + rows.length + ' stored records (' + distinctCaseIds.join(', ') + '). Submit an explicit case_id. The newest record is not selected automatically.');\n} else {\n  row = rows[0];\n  if (req.requested_dataset_case_id && row.dataset_case_id !== req.requested_dataset_case_id) {\n    errors.push('case_id ' + row.case_id + ' belongs to dataset_case_id ' + row.dataset_case_id + ', not ' + req.requested_dataset_case_id);\n  }\n}\nlet structured = null;\nif (row && errors.length === 0) {\n  try { structured = JSON.parse(row.structured_case_json); }\n  catch (e) { errors.push('structured_case_json of stored case ' + row.case_id + ' is not valid JSON'); }\n  if (row.validation_status !== 'passed') errors.push('Stored case ' + row.case_id + ' did not pass structural validation');\n}\nconst ex = (structured && structured.extracted_clinical_information) || {};\n// Documented facts only. Earlier AI-inferred specialty, learning topics and generated title are excluded.\nconst factKeys = ['chief_complaint','clinical_history','symptom_timeline','medical_history','medications','medication_changes','allergies','family_history','social_history','vital_signs','bedside_measurements','physical_examination','pertinent_negatives','investigations','historical_investigations','documented_diagnosis','documented_differential_diagnoses','clinical_setting','patient_age','age_unit','patient_sex','patient_weight_kg'];\nconst facts = {};\nfor (const k of factKeys) if (ex[k] !== undefined) facts[k] = ex[k];\nconst ok = errors.length === 0;\nreturn [{\n  json: {\n    ...req,\n    case_found: ok,\n    case_errors: errors,\n    matched_record_count: rows.length,\n    case_id: ok ? row.case_id : null,\n    dataset_case_id: ok ? (row.dataset_case_id || null) : null,\n    documented_diagnosis: ok ? (ex.documented_diagnosis === undefined ? null : ex.documented_diagnosis) : null,\n    original_case_text: ok ? (row.original_case_text || '') : '',\n    documented_case_facts_json: JSON.stringify(facts)\n  }\n}];"
+      },
+      "id": "4c2ddb70-d0f0-4cf7-91c4-bcf6e21616d3",
+      "name": "Prepare Case Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const messages = [];\nfor (const item of $input.all()) {\n  const j = item.json || {};\n  const parts = [];\n  if (Array.isArray(j.request_errors) && j.request_errors.length) parts.push(...j.request_errors);\n  if (Array.isArray(j.case_errors) && j.case_errors.length) parts.push(...j.case_errors);\n  if (Array.isArray(j.concept_errors) && j.concept_errors.length) parts.push(...j.concept_errors);\n  if (j.error) parts.push(typeof j.error === 'string' ? j.error : (j.error.message || JSON.stringify(j.error)));\n  if (!parts.length) parts.push('Unknown failure in evidence retrieval');\n  messages.push(parts.join('; '));\n}\nreturn [{ json: { retrieval_status: 'failed', failure_stage: 'request', failure_messages: messages } }];"
+      },
+      "id": "bf52d7ad-181f-45da-98f4-78a074a51cc4",
+      "name": "Report Request Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=CISA evidence retrieval failed ({{ $json.failure_stage }}): {{ $json.failure_messages.join(\" | \") }}"
+      },
+      "id": "87949195-13fb-45c1-b2fc-28c05aee2170",
+      "name": "Mark Request as Failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        944,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cf1",
+              "leftValue": "={{ $json.case_found }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "54d8a6b0-a1dc-4732-9256-ecfeb449609b",
+      "name": "Single Stored Case Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "dh1",
+              "leftValue": "={{ $json.developer_search_hypothesis }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ea2d431d-5de7-41e6-9751-f08fa541ae55",
+      "name": "Developer Hypothesis Supplied?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return { json: {\n  ...$json,\n  search_concepts: [{\n    concept: $json.developer_search_hypothesis,\n    concept_type: 'developer_supplied_hypothesis',\n    supporting_findings: [],\n    certainty_label: 'unconfirmed_developer_search_hypothesis',\n    basis: 'Developer-supplied search hypothesis. Not a confirmed or documented diagnosis.'\n  }],\n  concept_source: 'developer_supplied_hypothesis',\n  concept_errors: []\n} };"
+      },
+      "id": "d102f1ff-45fc-44eb-942d-d8c5bd4ac3e6",
+      "name": "Use Developer Hypothesis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1824,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const j = item.json;\n  (j.search_concepts || []).forEach((c, idx) => {\n    out.push({ json: {\n      case_id: j.case_id,\n      dataset_case_id: j.dataset_case_id,\n      retrieval_run_id: j.retrieval_run_id,\n      retrieval_timestamp: j.retrieval_timestamp,\n      storage_target: j.storage_target,\n      storage_table_id: j.storage_table_id,\n      max_results: j.max_results,\n      concept_source: j.concept_source,\n      concept_index: idx + 1,\n      search_concept: c.concept,\n      search_concept_type: c.concept_type,\n      supporting_findings: c.supporting_findings || [],\n      certainty_label: c.certainty_label,\n      concept_basis: c.basis,\n      // Deterministic two-stage strategy. No humans[mh] filter, no language filter, no year cutoff.\n      primary_query: '(' + c.concept + ') AND (guideline[pt] OR practice guideline[pt])',\n      fallback_query: '(' + c.concept + ') AND (guideline[ti] OR consensus[ti] OR recommendations[ti] OR guidance[ti])',\n      esearch_sort: 'pub_date',\n      language_preference: 'English preferred and recorded per record; not applied as a search filter'\n    } });\n  });\n}\nreturn out;"
+      },
+      "id": "0cc0e3f9-0736-4c2e-8113-6a0c7260ab80",
+      "name": "Build Guideline Queries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2048,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "text": "=ORIGINAL CASE TEXT (synthetic educational case):\n{{ $json.original_case_text }}\n\nDOCUMENTED FACTS EXTRACTED FROM THE CASE (JSON):\n{{ $json.documented_case_facts_json }}",
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"search_hypotheses\": {\n      \"type\": \"array\",\n      \"maxItems\": 3,\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"concept\": { \"type\": \"string\", \"description\": \"Short English PubMed search phrase, 2 to 8 words, naming a suspected clinical condition or clinical problem. No boolean operators, no field tags, no years, no author or journal names\" },\n          \"concept_type\": { \"type\": \"string\", \"enum\": [\"suspected_condition\", \"clinical_problem\"] },\n          \"supporting_findings\": { \"type\": \"array\", \"minItems\": 1, \"items\": { \"type\": \"string\", \"description\": \"A finding quoted or closely paraphrased from the original case text\" } }\n        },\n        \"required\": [\"concept\", \"concept_type\", \"supporting_findings\"]\n      }\n    }\n  },\n  \"required\": [\"search_hypotheses\"]\n}",
+        "options": {
+          "systemPromptTemplate": "You generate literature search hypotheses for an educational case library. Output 1 to 3 search phrases so a physician can later review guideline literature.\nRules:\n- A phrase may name a suspected clinical condition when the documented findings support it. It is an unconfirmed search hypothesis, never a diagnosis. Do not state or imply that the patient has it.\n- Every phrase must list the supporting findings, quoted or closely paraphrased from the original case text. Use only findings present in the input. Do not add findings.\n- Do not change, replace or comment on any documented diagnosis.\n- Do not produce treatment, management, dosing or disposition advice.\n- Never produce references, citations, PMIDs, DOIs, titles, authors, journals or publication years."
+        }
+      },
+      "id": "825d935f-a5ab-4efc-a0d8-824d36556b3a",
+      "name": "Generate Unconfirmed Search Hypotheses",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        1248,
+        416
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-6-luna",
+          "cachedResultName": "gpt-6-luna"
+        },
+        "builtInTools": {},
+        "options": {
+          "reasoningEffort": "low",
+          "timeout": 120000,
+          "maxRetries": 2
+        }
+      },
+      "id": "1d2f28a3-51f4-4894-ba89-96a8705a1f9d",
+      "name": "OpenAI Chat Model (low cost)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1328,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const ctx = $('Prepare Case Context').first().json;\nconst out = ($json && $json.output) || {};\nconst raw = Array.isArray(out.search_hypotheses) ? out.search_hypotheses : [];\nconst errors = [];\nconst forbidden = /\\b(AND|OR|NOT)\\b|\\[|\\]|\"/;\nconst metadata = /pmid|doi|et al|\\b(19|20)\\d{2}\\b|https?:/i;\nconst norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9.%\\/ ]+/g, ' ');\nconst caseText = norm(ctx.original_case_text + ' ' + ctx.documented_case_facts_json);\n// A finding is traceable when most of its meaningful words occur in the case text.\nconst traceable = (f) => {\n  const words = norm(f).split(/\\s+/).filter(w => w.length > 3);\n  if (!words.length) return false;\n  const hits = words.filter(w => caseText.includes(w)).length;\n  return hits / words.length >= 0.6;\n};\nconst concepts = [];\nfor (const c of raw.slice(0, 3)) {\n  const concept = typeof c.concept === 'string' ? c.concept.trim() : '';\n  const type = c.concept_type === 'suspected_condition' ? 'suspected_condition' : (c.concept_type === 'clinical_problem' ? 'clinical_problem' : null);\n  const findings = Array.isArray(c.supporting_findings) ? c.supporting_findings.map(f => String(f).trim()).filter(Boolean) : [];\n  if (!concept) { errors.push('Empty search hypothesis'); continue; }\n  if (concept.length > 120) { errors.push('Search hypothesis too long: ' + concept.slice(0, 40)); continue; }\n  if (forbidden.test(concept)) { errors.push('Search hypothesis contains operators or field tags: ' + concept); continue; }\n  if (metadata.test(concept)) { errors.push('Search hypothesis contains publication metadata: ' + concept); continue; }\n  if (!type) { errors.push('Search hypothesis without valid concept_type: ' + concept); continue; }\n  const traced = findings.filter(traceable);\n  const untraced = findings.filter(f => !traceable(f));\n  if (!traced.length) { errors.push('Search hypothesis without supporting findings traceable to the case text: ' + concept); continue; }\n  concepts.push({\n    concept,\n    concept_type: type,\n    supporting_findings: traced,\n    untraced_findings_removed: untraced,\n    certainty_label: 'unconfirmed_ai_search_hypothesis_not_a_diagnosis',\n    basis: 'AI-generated unconfirmed search hypothesis. Not a documented or confirmed diagnosis. Supporting findings: ' + traced.join('; ')\n  });\n}\nif (concepts.length === 0) errors.push('No usable search hypotheses generated');\nreturn { json: {\n  ...ctx,\n  search_concepts: concepts,\n  concept_source: 'ai_generated_unconfirmed_hypothesis',\n  documented_diagnosis_unchanged: ctx.documented_diagnosis,\n  concept_errors: errors\n} };"
+      },
+      "id": "58b6a3d9-9190-4c2e-b06f-46163ddc857c",
+      "name": "Check Search Hypotheses",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cu1",
+              "leftValue": "={{ $json.search_concepts.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b5383dbf-5d9b-4b2a-8735-216c7dfd026e",
+      "name": "Hypotheses Usable?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1824,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const messages = [];\nfor (const item of $input.all()) {\n  const j = item.json || {};\n  const parts = [];\n  if (Array.isArray(j.request_errors) && j.request_errors.length) parts.push(...j.request_errors);\n  if (Array.isArray(j.case_errors) && j.case_errors.length) parts.push(...j.case_errors);\n  if (Array.isArray(j.concept_errors) && j.concept_errors.length) parts.push(...j.concept_errors);\n  if (j.error) parts.push(typeof j.error === 'string' ? j.error : (j.error.message || JSON.stringify(j.error)));\n  if (!parts.length) parts.push('Unknown failure in evidence retrieval');\n  messages.push(parts.join('; '));\n}\nreturn [{ json: { retrieval_status: 'failed', failure_stage: 'case selection or search hypotheses', failure_messages: messages } }];"
+      },
+      "id": "564456b1-6c6f-4785-b792-57b5dd363aa6",
+      "name": "Report Case or Concept Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2048,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=CISA evidence retrieval failed ({{ $json.failure_stage }}): {{ $json.failure_messages.join(\" | \") }}"
+      },
+      "id": "8ebf9a4e-c87f-43f5-a334-c46d55d5792e",
+      "name": "Mark Concepts as Failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2272,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "db",
+              "value": "pubmed"
+            },
+            {
+              "name": "term",
+              "value": "={{ $json.primary_query }}"
+            },
+            {
+              "name": "retmode",
+              "value": "json"
+            },
+            {
+              "name": "retmax",
+              "value": "={{ $json.max_results }}"
+            },
+            {
+              "name": "sort",
+              "value": "pub_date"
+            },
+            {
+              "name": "tool",
+              "value": "cisa_n8n_prototype"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 400
+            }
+          },
+          "timeout": 20000
+        }
+      },
+      "id": "d6966a74-374a-4e46-933c-3062b31ac16e",
+      "name": "PubMed ESearch Guideline Type",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1328,
+        496
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const q = $('Build Guideline Queries').item.json;\nconst r = ($json && $json.esearchresult) || {};\nconst ids = Array.isArray(r.idlist) ? r.idlist.map(String) : [];\nconst candidates = ids.map((pmid, i) => ({ pmid, retrieval_pathway: 'primary_guideline_publication_type', pathway_rank: i + 1, search_query: q.primary_query, esearch_total_count: r.count !== undefined ? Number(r.count) : null }));\nreturn { json: {\n  ...q,\n  primary_total_count: r.count !== undefined ? Number(r.count) : null,\n  primary_query_translation: r.querytranslation || null,\n  primary_error: r.ERROR || null,\n  candidates,\n  fallback_needed: candidates.length < q.max_results,\n  fallback_executed: false,\n  fallback_total_count: null,\n  fallback_query_translation: null\n} };"
+      },
+      "id": "ec668201-426b-422c-b0d1-6c057a165b47",
+      "name": "Collect Primary Candidates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fb1",
+              "leftValue": "={{ $json.fallback_needed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ff24f381-7138-4968-a43f-09b771d895a7",
+      "name": "Fewer Than Requested?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1776,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "db",
+              "value": "pubmed"
+            },
+            {
+              "name": "term",
+              "value": "={{ $json.fallback_query }}"
+            },
+            {
+              "name": "retmode",
+              "value": "json"
+            },
+            {
+              "name": "retmax",
+              "value": "={{ $json.max_results }}"
+            },
+            {
+              "name": "sort",
+              "value": "pub_date"
+            },
+            {
+              "name": "tool",
+              "value": "cisa_n8n_prototype"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 400
+            }
+          },
+          "timeout": 20000
+        }
+      },
+      "id": "45d605ce-7a4d-48cb-96e1-7f0f24fcaad7",
+      "name": "PubMed ESearch Title Keywords",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2000,
+        352
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const q = $('Fewer Than Requested?').item.json;\nconst r = ($json && $json.esearchresult) || {};\nconst ids = Array.isArray(r.idlist) ? r.idlist.map(String) : [];\nconst seen = new Set(q.candidates.map(c => c.pmid));\nconst candidates = [...q.candidates];\nlet rank = 0;\nfor (const pmid of ids) {\n  rank++;\n  if (seen.has(pmid)) continue; // deduplicate by PMID, primary pathway label wins\n  if (candidates.length >= q.max_results) break;\n  seen.add(pmid);\n  candidates.push({ pmid, retrieval_pathway: 'fallback_title_keyword', pathway_rank: rank, search_query: q.fallback_query, esearch_total_count: r.count !== undefined ? Number(r.count) : null });\n}\nreturn { json: {\n  ...q,\n  candidates,\n  fallback_executed: true,\n  fallback_total_count: r.count !== undefined ? Number(r.count) : null,\n  fallback_query_translation: r.querytranslation || null,\n  fallback_error: r.ERROR || null\n} };"
+      },
+      "id": "0ff7b86c-3d56-4576-9c4a-05b9d62fff89",
+      "name": "Add Fallback Candidates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2224,
+        272
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "6347e336-4237-4fd9-a6e0-7feea9c05cab",
+      "name": "Combine Candidate Lists",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2448,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const messages = [];\nfor (const item of $input.all()) {\n  const j = item.json || {};\n  const parts = [];\n  if (Array.isArray(j.request_errors) && j.request_errors.length) parts.push(...j.request_errors);\n  if (Array.isArray(j.case_errors) && j.case_errors.length) parts.push(...j.case_errors);\n  if (Array.isArray(j.concept_errors) && j.concept_errors.length) parts.push(...j.concept_errors);\n  if (j.error) parts.push(typeof j.error === 'string' ? j.error : (j.error.message || JSON.stringify(j.error)));\n  if (!parts.length) parts.push('Unknown failure in evidence retrieval');\n  messages.push(parts.join('; '));\n}\nreturn [{ json: { retrieval_status: 'failed', failure_stage: 'PubMed retrieval', failure_messages: messages } }];"
+      },
+      "id": "30926811-4e81-421e-aea5-c1983edf4f19",
+      "name": "Report PubMed Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3344,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=CISA evidence retrieval failed ({{ $json.failure_stage }}): {{ $json.failure_messages.join(\" | \") }}"
+      },
+      "id": "bb8d7ff0-c563-4d29-9a55-f060e3700834",
+      "name": "Mark PubMed as Failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        3568,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const c = $json.candidates || [];\nreturn { json: { ...$json, pmid_list: c.map(x => x.pmid).join(','), pmid_count: c.length } };"
+      },
+      "id": "6d1507eb-9134-4321-9d8f-f2b2c69cc1db",
+      "name": "Prepare Summary Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2672,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "pf1",
+              "leftValue": "={{ $json.pmid_count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8a58cf67-1a24-4b2c-b6c8-f4123fdc5877",
+      "name": "Candidates Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2896,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "db",
+              "value": "pubmed"
+            },
+            {
+              "name": "id",
+              "value": "={{ $json.pmid_list }}"
+            },
+            {
+              "name": "retmode",
+              "value": "json"
+            },
+            {
+              "name": "tool",
+              "value": "cisa_n8n_prototype"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 400
+            }
+          },
+          "timeout": 20000
+        }
+      },
+      "id": "5077e6da-19a6-415a-b9af-ed4c7b93464b",
+      "name": "PubMed ESummary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3120,
+        176
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const DISCLAIMER = 'Automatically retrieved PubMed candidate. Not reviewed, not appraised and not confirmed as relevant, applicable, current or the latest applicable guideline. Requires physician review and official-source verification.';\nconst byRef = new Map();\nconst items = $input.all();\nfor (let i = 0; i < items.length; i++) {\n  const q = $('Candidates Found?').itemMatching(i).json;\n  const result = (items[i].json && items[i].json.result) || {};\n  q.candidates.forEach((cand, idx) => {\n    const pmid = String(cand.pmid);\n    const rec = result[pmid];\n    const referenceKey = q.case_id + '|PMID:' + pmid;\n    // One row per run, case and PMID: earlier retrieval runs are never overwritten.\n    const referenceId = q.retrieval_run_id + '|' + referenceKey;\n    const prior = byRef.get(referenceId);\n    if (prior) {\n      prior.search_concept += ' || ' + q.search_concept;\n      prior.search_query += ' || ' + cand.search_query;\n      prior.concept_basis += ' || ' + q.concept_basis;\n      prior.retrieval_pathway += ' || ' + cand.retrieval_pathway;\n      return;\n    }\n    const found = rec && !rec.error;\n    const pubtypes = found && Array.isArray(rec.pubtype) ? rec.pubtype : [];\n    const isGuidelineType = pubtypes.some(t => t === 'Guideline' || t === 'Practice Guideline');\n    let classification;\n    if (isGuidelineType) classification = 'pubmed_guideline_publication_type';\n    else if (cand.retrieval_pathway === 'fallback_title_keyword') classification = 'title_keyword_match_not_classified_as_guideline';\n    else classification = 'other_publication_type';\n    const authorsList = found && Array.isArray(rec.authors) ? rec.authors.map(a => a.name).filter(Boolean) : [];\n    const doiEntry = found && Array.isArray(rec.articleids) ? rec.articleids.find(a => a.idtype === 'doi') : null;\n    const langs = found && Array.isArray(rec.lang) ? rec.lang : [];\n    byRef.set(referenceId, {\n      reference_id: referenceId,\n      reference_key: referenceKey,\n      case_id: q.case_id,\n      dataset_case_id: q.dataset_case_id,\n      retrieval_run_id: q.retrieval_run_id,\n      retrieval_timestamp: q.retrieval_timestamp,\n      source_database: 'PubMed (NCBI E-utilities ESearch + ESummary)',\n      search_concept: q.search_concept,\n      search_concept_type: q.search_concept_type,\n      concept_source: q.concept_source,\n      concept_basis: q.concept_basis,\n      supporting_findings_json: JSON.stringify(q.supporting_findings || []),\n      certainty_label: q.certainty_label,\n      search_query: cand.search_query,\n      esearch_sort: q.esearch_sort,\n      esearch_total_count: cand.esearch_total_count,\n      retrieval_pathway: cand.retrieval_pathway,\n      result_rank: idx + 1,\n      pmid,\n      title: found ? (rec.title || null) : null,\n      authors: authorsList.length ? (authorsList.slice(0, 6).join(', ') + (authorsList.length > 6 ? ', et al.' : '')) : null,\n      journal: found ? (rec.fulljournalname || rec.source || null) : null,\n      publication_date: found ? (rec.pubdate || null) : null,\n      publication_types_json: JSON.stringify(pubtypes),\n      is_guideline_publication_type: isGuidelineType,\n      publication_type_classification: classification,\n      language: langs.length ? langs.join(', ') : null,\n      language_preference: q.language_preference,\n      doi: doiEntry ? doiEntry.value : null,\n      pubmed_url: 'https://pubmed.ncbi.nlm.nih.gov/' + pmid + '/',\n      pubmed_record_status: found ? 'summary_retrieved' : ('summary_unavailable' + (rec && rec.error ? ': ' + rec.error : '')),\n      relevance_assessment: 'not_assessed',\n      applicability_assessment: 'not_assessed',\n      guideline_currency_status: 'not_verified',\n      review_status: 'pending_physician_review',\n      evidence_disclaimer: DISCLAIMER,\n      _storage_table_id: q.storage_table_id,\n      _storage_target: q.storage_target\n    });\n  });\n}\nreturn [...byRef.values()].map(json => ({ json }));"
+      },
+      "id": "5ebaa3c9-3ed4-4cbb-854d-f5cbda080f23",
+      "name": "Build Reference Records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3344,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "nr1",
+              "name": "retrieval_status",
+              "value": "no_guideline_candidates_found",
+              "type": "string"
+            },
+            {
+              "id": "nr2",
+              "name": "note",
+              "value": "Neither the guideline publication-type search nor the title-keyword fallback returned PMIDs for this concept. Nothing was stored for it.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "c18a2cf0-da15-43a4-8041-6b42f69799e9",
+      "name": "Record No Guideline Candidates",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3120,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json._storage_table_id }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "reference_id",
+              "keyValue": "={{ $json.reference_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "reference_id": "={{ $json.reference_id }}",
+            "reference_key": "={{ $json.reference_key }}",
+            "case_id": "={{ $json.case_id }}",
+            "dataset_case_id": "={{ $json.dataset_case_id }}",
+            "retrieval_run_id": "={{ $json.retrieval_run_id }}",
+            "retrieval_timestamp": "={{ $json.retrieval_timestamp }}",
+            "source_database": "={{ $json.source_database }}",
+            "search_concept": "={{ $json.search_concept }}",
+            "search_concept_type": "={{ $json.search_concept_type }}",
+            "concept_source": "={{ $json.concept_source }}",
+            "concept_basis": "={{ $json.concept_basis }}",
+            "supporting_findings_json": "={{ $json.supporting_findings_json }}",
+            "certainty_label": "={{ $json.certainty_label }}",
+            "search_query": "={{ $json.search_query }}",
+            "esearch_sort": "={{ $json.esearch_sort }}",
+            "esearch_total_count": "={{ $json.esearch_total_count }}",
+            "retrieval_pathway": "={{ $json.retrieval_pathway }}",
+            "result_rank": "={{ $json.result_rank }}",
+            "pmid": "={{ $json.pmid }}",
+            "title": "={{ $json.title }}",
+            "authors": "={{ $json.authors }}",
+            "journal": "={{ $json.journal }}",
+            "publication_date": "={{ $json.publication_date }}",
+            "publication_types_json": "={{ $json.publication_types_json }}",
+            "is_guideline_publication_type": "={{ $json.is_guideline_publication_type }}",
+            "publication_type_classification": "={{ $json.publication_type_classification }}",
+            "language": "={{ $json.language }}",
+            "language_preference": "={{ $json.language_preference }}",
+            "doi": "={{ $json.doi }}",
+            "pubmed_url": "={{ $json.pubmed_url }}",
+            "pubmed_record_status": "={{ $json.pubmed_record_status }}",
+            "relevance_assessment": "={{ $json.relevance_assessment }}",
+            "applicability_assessment": "={{ $json.applicability_assessment }}",
+            "guideline_currency_status": "={{ $json.guideline_currency_status }}",
+            "review_status": "={{ $json.review_status }}",
+            "evidence_disclaimer": "={{ $json.evidence_disclaimer }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "reference_id",
+              "displayName": "reference_id",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "reference_key",
+              "displayName": "reference_key",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "case_id",
+              "displayName": "case_id",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "dataset_case_id",
+              "displayName": "dataset_case_id",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "retrieval_run_id",
+              "displayName": "retrieval_run_id",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "retrieval_timestamp",
+              "displayName": "retrieval_timestamp",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "source_database",
+              "displayName": "source_database",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "search_concept",
+              "displayName": "search_concept",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "search_concept_type",
+              "displayName": "search_concept_type",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "concept_source",
+              "displayName": "concept_source",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "concept_basis",
+              "displayName": "concept_basis",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "supporting_findings_json",
+              "displayName": "supporting_findings_json",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "certainty_label",
+              "displayName": "certainty_label",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "search_query",
+              "displayName": "search_query",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "esearch_sort",
+              "displayName": "esearch_sort",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "esearch_total_count",
+              "displayName": "esearch_total_count",
+              "type": "number",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "retrieval_pathway",
+              "displayName": "retrieval_pathway",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "result_rank",
+              "displayName": "result_rank",
+              "type": "number",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "pmid",
+              "displayName": "pmid",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "authors",
+              "displayName": "authors",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "journal",
+              "displayName": "journal",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "publication_date",
+              "displayName": "publication_date",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "publication_types_json",
+              "displayName": "publication_types_json",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "is_guideline_publication_type",
+              "displayName": "is_guideline_publication_type",
+              "type": "boolean",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "publication_type_classification",
+              "displayName": "publication_type_classification",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "language",
+              "displayName": "language",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "language_preference",
+              "displayName": "language_preference",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "doi",
+              "displayName": "doi",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "pubmed_url",
+              "displayName": "pubmed_url",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "pubmed_record_status",
+              "displayName": "pubmed_record_status",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "relevance_assessment",
+              "displayName": "relevance_assessment",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "applicability_assessment",
+              "displayName": "applicability_assessment",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "guideline_currency_status",
+              "displayName": "guideline_currency_status",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "review_status",
+              "displayName": "review_status",
+              "type": "string",
+              "display": true,
+              "required": false
+            },
+            {
+              "id": "evidence_disclaimer",
+              "displayName": "evidence_disclaimer",
+              "type": "string",
+              "display": true,
+              "required": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b41ab894-1661-442f-b808-60a9066eb83f",
+      "name": "Save Evidence Reference",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1856,
+        224
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const refs = $('Build Reference Records').all().map(i => i.json);\nconst first = refs[0] || {};\nconst guidelineCount = refs.filter(r => r.is_guideline_publication_type).length;\nreturn [{ json: {\n  retrieval_status: 'references_stored',\n  case_id: first.case_id,\n  dataset_case_id: first.dataset_case_id,\n  retrieval_run_id: first.retrieval_run_id,\n  retrieval_timestamp: first.retrieval_timestamp,\n  storage_target: first._storage_target,\n  concept_source: first.concept_source,\n  search_concepts: [...new Set(refs.flatMap(r => r.search_concept.split(' || ')))],\n  references_stored: $input.all().length,\n  primary_pathway_count: refs.filter(r => r.retrieval_pathway.startsWith('primary')).length,\n  fallback_pathway_count: refs.filter(r => r.retrieval_pathway.startsWith('fallback')).length,\n  guideline_publication_type_count: guidelineCount,\n  guideline_outcome: guidelineCount > 0 ? 'guideline_publication_type_candidates_found' : 'no_guideline_publication_type_candidates_found',\n  pmids: refs.map(r => r.pmid),\n  review_status: 'pending_physician_review',\n  note: 'Candidates are unreviewed PubMed records. Relevance, applicability and currency are not assessed. None is confirmed as the latest applicable guideline. No recommendation is made.'\n} }];"
+      },
+      "id": "fb0e4bd9-4bac-4de9-89e6-a3c84c11f563",
+      "name": "Summarize Retrieval",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const failed = $input.all().map(i => ({ reference_id: i.json.reference_id || null, error: i.json.error ? (i.json.error.message || String(i.json.error)) : 'unknown storage error' }));\nreturn [{ json: { storage_status: 'failed', failed_count: failed.length, failed } }];"
+      },
+      "id": "2f4b3f08-6bf5-4231-8b8d-6992042dd6ad",
+      "name": "Report Storage Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=CISA evidence storage failed for {{ $json.failed_count }} reference(s): {{ $json.failed.map(f => f.reference_id + \" (\" + f.error + \")\").join(\"; \") }}"
+      },
+      "id": "8fd7c042-0acf-4b3e-a454-95d2a290dd91",
+      "name": "Mark Storage as Failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2304,
+        320
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Evidence Retrieval Request": {
+      "main": [
+        [
+          {
+            "node": "Prepare Retrieval Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Retrieval Request": {
+      "main": [
+        [
+          {
+            "node": "Request Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request Valid?": {
+      "main": [
+        [
+          {
+            "node": "Get Matching Stored Cases",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Request Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Matching Stored Cases": {
+      "main": [
+        [
+          {
+            "node": "Prepare Case Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Case Context": {
+      "main": [
+        [
+          {
+            "node": "Single Stored Case Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Request Failure": {
+      "main": [
+        [
+          {
+            "node": "Mark Request as Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Single Stored Case Found?": {
+      "main": [
+        [
+          {
+            "node": "Developer Hypothesis Supplied?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Case or Concept Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Developer Hypothesis Supplied?": {
+      "main": [
+        [
+          {
+            "node": "Use Developer Hypothesis",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate Unconfirmed Search Hypotheses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use Developer Hypothesis": {
+      "main": [
+        [
+          {
+            "node": "Build Guideline Queries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Guideline Queries": {
+      "main": [
+        [
+          {
+            "node": "PubMed ESearch Guideline Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Unconfirmed Search Hypotheses": {
+      "main": [
+        [
+          {
+            "node": "Check Search Hypotheses",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Case or Concept Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model (low cost)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Unconfirmed Search Hypotheses",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Search Hypotheses": {
+      "main": [
+        [
+          {
+            "node": "Hypotheses Usable?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hypotheses Usable?": {
+      "main": [
+        [
+          {
+            "node": "Build Guideline Queries",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Case or Concept Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Case or Concept Failure": {
+      "main": [
+        [
+          {
+            "node": "Mark Concepts as Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PubMed ESearch Guideline Type": {
+      "main": [
+        [
+          {
+            "node": "Collect Primary Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report PubMed Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Primary Candidates": {
+      "main": [
+        [
+          {
+            "node": "Fewer Than Requested?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fewer Than Requested?": {
+      "main": [
+        [
+          {
+            "node": "PubMed ESearch Title Keywords",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Combine Candidate Lists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PubMed ESearch Title Keywords": {
+      "main": [
+        [
+          {
+            "node": "Add Fallback Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report PubMed Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Fallback Candidates": {
+      "main": [
+        [
+          {
+            "node": "Combine Candidate Lists",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Combine Candidate Lists": {
+      "main": [
+        [
+          {
+            "node": "Prepare Summary Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report PubMed Failure": {
+      "main": [
+        [
+          {
+            "node": "Mark PubMed as Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Summary Request": {
+      "main": [
+        [
+          {
+            "node": "Candidates Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Candidates Found?": {
+      "main": [
+        [
+          {
+            "node": "PubMed ESummary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record No Guideline Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PubMed ESummary": {
+      "main": [
+        [
+          {
+            "node": "Build Reference Records",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report PubMed Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Reference Records": {
+      "main": [
+        [
+          {
+            "node": "Save Evidence Reference",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Evidence Reference": {
+      "main": [
+        [
+          {
+            "node": "Summarize Retrieval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report Storage Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Storage Failure": {
+      "main": [
+        [
+          {
+            "node": "Mark Storage as Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [
+    {
+      "id": "7319d3de-0a44-4181-9e67-532f87750c46",
+      "name": "Check request and case",
+      "nodeIds": [
+        "7525f8c2-7445-4a9a-b333-5e6df34884ad",
+        "ab654642-f355-4ebc-b9ca-2737547885af",
+        "e31cab57-8705-4e1b-8514-cc0b182821c0",
+        "4c2ddb70-d0f0-4cf7-91c4-bcf6e21616d3",
+        "bf52d7ad-181f-45da-98f4-78a074a51cc4",
+        "87949195-13fb-45c1-b2fc-28c05aee2170"
+      ],
+      "description": "Needs case_id or dataset_case_id; stops when no record or several records match instead of picking the newest"
+    },
+    {
+      "id": "978becb4-bcfc-4333-9593-4744c1adbde5",
+      "name": "Choose search concepts",
+      "nodeIds": [
+        "54d8a6b0-a1dc-4732-9256-ecfeb449609b",
+        "ea2d431d-5de7-41e6-9751-f08fa541ae55",
+        "d102f1ff-45fc-44eb-942d-d8c5bd4ac3e6",
+        "825d935f-a5ab-4efc-a0d8-824d36556b3a",
+        "1d2f28a3-51f4-4894-ba89-96a8705a1f9d",
+        "58b6a3d9-9190-4c2e-b06f-46163ddc857c",
+        "b5383dbf-5d9b-4b2a-8735-216c7dfd026e",
+        "0cc0e3f9-0736-4c2e-8113-6a0c7260ab80",
+        "564456b1-6c6f-4785-b792-57b5dd363aa6",
+        "8ebf9a4e-c87f-43f5-a334-c46d55d5792e"
+      ],
+      "description": "Developer hypothesis if given, else AI proposes unconfirmed hypotheses with supporting case findings; never a diagnosis"
+    },
+    {
+      "id": "606f1d2d-87a8-483d-b7e5-9a531d2d6238",
+      "name": "Find guideline candidates",
+      "nodeIds": [
+        "d6966a74-374a-4e46-933c-3062b31ac16e",
+        "ec668201-426b-422c-b0d1-6c057a165b47",
+        "ff24f381-7138-4968-a43f-09b771d895a7",
+        "45d605ce-7a4d-48cb-96e1-7f0f24fcaad7",
+        "0ff7b86c-3d56-4576-9c4a-05b9d62fff89",
+        "6347e336-4237-4fd9-a6e0-7feea9c05cab",
+        "6d1507eb-9134-4321-9d8f-f2b2c69cc1db",
+        "8a58cf67-1a24-4b2c-b6c8-f4123fdc5877",
+        "5077e6da-19a6-415a-b9af-ed4c7b93464b",
+        "c18a2cf0-da15-43a4-8041-6b42f69799e9",
+        "5ebaa3c9-3ed4-4cbb-854d-f5cbda080f23",
+        "30926811-4e81-421e-aea5-c1983edf4f19",
+        "bb8d7ff0-c563-4d29-9a55-f060e3700834"
+      ],
+      "description": "Newest guideline-type records first, title-keyword fallback only when short; deduplicated by PMID and labelled by pathway"
+    },
+    {
+      "id": "3f2ce9cb-7fe0-4539-a326-e6cfadd5ae94",
+      "name": "Store candidates",
+      "nodeIds": [
+        "b41ab894-1661-442f-b808-60a9066eb83f",
+        "fb0e4bd9-4bac-4de9-89e6-a3c84c11f563",
+        "2f4b3f08-6bf5-4231-8b8d-6992042dd6ad",
+        "8fd7c042-0acf-4b3e-a454-95d2a290dd91"
+      ],
+      "description": "One row per run, case and PMID in the chosen table, so earlier runs stay intact; all pending physician review"
+    }
+  ]
+}

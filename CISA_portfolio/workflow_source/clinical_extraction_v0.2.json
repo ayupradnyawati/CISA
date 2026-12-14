@@ -1,0 +1,285 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "generated_descriptive_title",
+    "primary_specialty",
+    "secondary_specialties",
+    "patient_age",
+    "age_unit",
+    "patient_sex",
+    "patient_weight_kg",
+    "clinical_setting",
+    "geographic_context",
+    "chief_complaint",
+    "clinical_history",
+    "symptom_timeline",
+    "pertinent_negatives",
+    "medical_history",
+    "family_history",
+    "social_history",
+    "medications",
+    "medication_changes",
+    "allergies",
+    "vital_signs",
+    "bedside_measurements",
+    "physical_examination",
+    "historical_investigations",
+    "investigations",
+    "documented_diagnosis",
+    "documented_differential_diagnoses",
+    "documented_management",
+    "examination_questions",
+    "documented_answers",
+    "learning_topics",
+    "missing_information",
+    "conflicting_information"
+  ],
+  "properties": {
+    "generated_descriptive_title": {
+      "type": "string",
+      "description": "AI-generated neutral descriptive title (age group, sex, presenting problem). Must not reveal or imply a diagnosis."
+    },
+    "primary_specialty": {
+      "type": "string",
+      "enum": [
+        "Emergency Medicine",
+        "Cardiology",
+        "Respiratory Medicine",
+        "Nephrology",
+        "Endocrinology and Metabolism",
+        "Gastroenterology",
+        "Neurology",
+        "Infectious Diseases",
+        "Hematology",
+        "Rheumatology",
+        "Pediatrics",
+        "Obstetrics and Gynecology",
+        "General Internal Medicine",
+        "Surgery",
+        "Psychiatry",
+        "Other",
+        "Unclassified"
+      ],
+      "description": "AI-inferred primary specialty = main clinical learning domain. Not the clinical setting."
+    },
+    "secondary_specialties": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "AI-inferred secondary specialties from the same vocabulary. Empty array if none."
+    },
+    "patient_age": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Patient age as documented. Null if not documented."
+    },
+    "age_unit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "years",
+        "months",
+        "weeks",
+        "days",
+        "hours",
+        null
+      ],
+      "description": "Unit of patient_age. Null only if age not documented."
+    },
+    "patient_sex": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Patient sex as documented. Null if not documented."
+    },
+    "patient_weight_kg": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Body weight in kg, only when documented in kg. Null otherwise. Never estimate or convert."
+    },
+    "clinical_setting": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Documented care setting (e.g. Emergency Department, primary care clinic, ward). Null if not documented."
+    },
+    "geographic_context": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Documented location, region, travel or local epidemiology. Null if not documented."
+    },
+    "chief_complaint": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Presenting complaint as documented."
+    },
+    "clinical_history": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "History of present illness as documented, without repeating chief_complaint verbatim."
+    },
+    "symptom_timeline": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Chronological entries, earliest first, each with the documented time reference (e.g. \"6 weeks: intermittent diplopia ...\")."
+    },
+    "pertinent_negatives": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Each explicitly documented negative symptom, exposure or history item, as written."
+    },
+    "medical_history": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Past medical history of the patient only (no family or social history)."
+    },
+    "family_history": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Documented family history. Null if not documented."
+    },
+    "social_history": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Documented smoking, alcohol, substance use, occupation, living situation. Null if not documented."
+    },
+    "medications": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Medications the patient is currently taking, with doses, units and frequency as documented."
+    },
+    "medication_changes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Each documented start, stop, dose change or recent course of a medication, with dose and timing as written."
+    },
+    "allergies": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Allergies as documented. Use a negative only if explicitly stated."
+    },
+    "vital_signs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Each documented vital sign with value and unit. Never capillary glucose."
+    },
+    "bedside_measurements": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Point-of-care / bedside measurements with values and units: capillary glucose (always here), ketones, urine dipstick, urine output, single-breath count, peak flow."
+    },
+    "physical_examination": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Each documented examination finding, including explicit negatives and grades exactly as written (e.g. MRC 4-/5)."
+    },
+    "historical_investigations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Investigation results from before the current presentation, with date or time reference as documented."
+    },
+    "investigations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Investigation results from the current presentation (laboratory, imaging, ECG), with values and units."
+    },
+    "documented_diagnosis": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Diagnosis exactly as documented in the case, keeping suspected/confirmed status. Null if none documented."
+    },
+    "documented_differential_diagnoses": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Differential diagnoses explicitly documented in the case."
+    },
+    "documented_management": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Management steps explicitly documented in the case."
+    },
+    "examination_questions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Original examination questions, verbatim."
+    },
+    "documented_answers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Original documented answers, verbatim. Never generate new answers."
+    },
+    "learning_topics": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "AI-inferred learning topics (inference, kept separate from facts)."
+    },
+    "missing_information": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Clinically relevant data items not documented in the case, named neutrally without any suspected diagnosis."
+    },
+    "conflicting_information": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Contradictions found in the case, described without resolving them."
+    }
+  }
+}

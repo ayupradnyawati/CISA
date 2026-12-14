@@ -1,0 +1,29 @@
+{
+  "type": "object",
+  "properties": {
+    "search_concepts": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "properties": {
+          "concept": {
+            "type": "string",
+            "description": "Short PubMed search phrase in English, 2 to 8 words, no boolean operators, no field tags"
+          },
+          "basis": {
+            "type": "string",
+            "description": "The documented finding(s) from the case facts this concept is based on"
+          }
+        },
+        "required": [
+          "concept",
+          "basis"
+        ]
+      }
+    }
+  },
+  "required": [
+    "search_concepts"
+  ]
+}

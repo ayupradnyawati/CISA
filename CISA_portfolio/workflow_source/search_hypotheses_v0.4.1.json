@@ -1,0 +1,41 @@
+{
+  "type": "object",
+  "properties": {
+    "search_hypotheses": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "properties": {
+          "concept": {
+            "type": "string",
+            "description": "Short English PubMed search phrase, 2 to 8 words, naming a suspected clinical condition or clinical problem. No boolean operators, no field tags, no years, no author or journal names"
+          },
+          "concept_type": {
+            "type": "string",
+            "enum": [
+              "suspected_condition",
+              "clinical_problem"
+            ]
+          },
+          "supporting_findings": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "description": "A finding quoted or closely paraphrased from the original case text"
+            }
+          }
+        },
+        "required": [
+          "concept",
+          "concept_type",
+          "supporting_findings"
+        ]
+      }
+    }
+  },
+  "required": [
+    "search_hypotheses"
+  ]
+}
