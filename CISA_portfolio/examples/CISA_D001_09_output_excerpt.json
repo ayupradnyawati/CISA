@@ -1,0 +1,33 @@
+{
+  "case_id": "CISA-20261213-223131-9",
+  "dataset_case_id": "CISA-D001-09",
+  "schema_version": "0.2",
+  "synthetic_case": true,
+  "extracted_clinical_information": {
+    "case_title": "A 38-year-old woman with difficulty swallowing and breathlessness",
+    "patient_age": 38,
+    "age_unit": "years",
+    "patient_sex": "woman",
+    "patient_weight_kg": 62,
+    "clinical_setting": null,
+    "geographic_context": null,
+    "chief_complaint": "Progressive breathlessness, difficulty swallowing and generalized weakness.",
+    "social_history": "She does not smoke or regularly drink alcohol.",
+    "medications": "Levothyroxine 75 micrograms daily.",
+    "medication_changes": ["Azithromycin prescribed three days ago (500 mg on day one, then 250 mg daily)."],
+    "vital_signs": ["BP 132/78 mmHg", "HR 112/min, regular", "RR 30/min, shallow", "SpO2 96% on room air", "Temperature 37.8°C", "GCS 15/15"],
+    "bedside_measurements": ["Capillary glucose 5.9 mmol/L (106 mg/dL)", "Capillary refill 2 seconds", "Single-breath count is nine"],
+    "investigations": [],
+    "documented_diagnosis": null,
+    "documented_differential_diagnoses": [],
+    "documented_management": [],
+    "missing_information": ["Laboratory investigation results not documented", "Imaging results not documented", "Electrocardiogram findings not documented", "Additional respiratory function measurements not documented", "Documented diagnosis not provided", "Documented management plan not provided"],
+    "conflicting_information": []
+  },
+  "ai_inferred_specialty_classification": {"primary_specialty": "Neurology", "secondary_specialties": ["Respiratory Medicine"]},
+  "validation_status": "passed",
+  "validation_errors": [],
+  "review_status": "pending_physician_review",
+  "evidence_retrieval_status": "not_implemented",
+  "pdf_generation_status": "not_implemented"
+}
