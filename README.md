@@ -83,6 +83,31 @@ reproducibility.
 - [Preliminary evaluation results](CISA_portfolio/validation/test_results.md)
 - [Known limitations](CISA_portfolio/validation/known_limitations.md)
 
+## Workflow Source and Technical Verification
+
+- [Sanitized n8n workflow exports](CISA_portfolio/workflow_source/README.md)
+- [Original JSON schemas](CISA_portfolio/workflow_source/SCHEMAS.md)
+- [Static technical review](CISA_portfolio/workflow_source/static_review.md)
+- [Isolated JavaScript tests](CISA_portfolio/workflow_source/offline_checks.md)
+- [Configuration and reproduction guide](CISA_portfolio/workflow_source/setup.md)
+- [Live acceptance test plan](CISA_portfolio/workflow_source/acceptance_tests.md)
+
+| Technical verification | Result |
+|---|---:|
+| Workflow exports parsed | 8/8 |
+| Original schemas extracted | 4 |
+| JavaScript code nodes compiled | 43/43 |
+| Isolated JavaScript tests passed | 23/23 |
+
+Reproduce the isolated tests using Node.js:
+
+```bash
+node run_offline_checks.js
+```
+
+The tests use synthetic fixtures and mocked n8n context.
+Live integration testing and formal clinical validation
+remain pending.
 ## Preliminary Evaluation
 
 | Measure | v0.1 | v0.2 |
